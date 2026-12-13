@@ -109,14 +109,16 @@ export function regionObstacles(world: string): Obstacle[] {
       treeCircles.push({ kind: "circle" as const, x: -30 + cx, z: -18 + cz, r: 1.15 });
     return treeCircles;
   }
-  if (world === "neon_city")
+  if (world === "neon_city") {
+    const PAD = 1.3; // covers sidewalk plinths added in the realism pass
     return NEON_BUILDINGS.map((b) => ({
       kind: "box" as const,
-      minX: b.x - b.w / 2,
-      maxX: b.x + b.w / 2,
-      minZ: b.z - b.d / 2,
-      maxZ: b.z + b.d / 2,
+      minX: b.x - b.w / 2 - PAD,
+      maxX: b.x + b.w / 2 + PAD,
+      minZ: b.z - b.d / 2 - PAD,
+      maxZ: b.z + b.d / 2 + PAD,
     }));
+  }
   // paradise
   return islandObstacles().map((o) => ({ kind: "circle" as const, x: o.x, z: o.z, r: o.r }));
 }

@@ -11,7 +11,7 @@
 |----|------|------|---------|--------|--------------------|
 | (none yet) | | | | | |
 
-## Procedural assets in use (Stage 1–2)
+## Procedural assets in use (realism pass session 3)
 - terrain: noise-displaced plane, vertex colors by height
 - water: animated translucent plane (sine ripple in shader-free vertex anim)
 - vegetation: instanced trunks + canopies (InstancedMesh)
@@ -21,3 +21,12 @@
 ## Optimization rules
 Instancing for repeated objects, frustum culling on, compressed textures when GLBs land,
 lazy region loading, object pooling for particles, target 30 FPS mobile / 60 FPS desktop.
+
+## Realism pass additions (session 3)
+- lib/game/textures.ts: canvas-generated PBR maps — ground speckle, grass blades, window facades
+  (4 variants, lit-window glow), striped fabric, wood planks; organic merged geometry —
+  palm frond canopies, noisy tree crowns, deformed rocks
+- Rendering: ACES filmic tone mapping, PCF soft shadows, procedural IBL (drei Environment +
+  Lightformers, zero network), @react-three/postprocessing Bloom + Vignette (MEDIUM+)
+- Neon City: setback tower stacks, facade emissive textures, sidewalk plinths, road dashes,
+  rooftop antennas; Carnival: fabric stripes, ferris rim bulbs, textured ground

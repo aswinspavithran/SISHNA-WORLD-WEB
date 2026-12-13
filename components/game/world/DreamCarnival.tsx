@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { regionInteractables } from "@/lib/game/regions";
+import { stripeFabric, woodPlanks, grassBlades, groundSpeckle } from "@/lib/game/textures";
 
 function FerrisWheel() {
   const wheel = useRef<THREE.Group>(null);
@@ -34,6 +35,15 @@ function FerrisWheel() {
           <torusGeometry args={[12, 0.28, 8, 48]} />
           <meshStandardMaterial color="#f8fafc" metalness={0.5} roughness={0.35} />
         </mesh>
+        {Array.from({ length: 16 }, (_, i) => {
+          const a = (i / 16) * Math.PI * 2;
+          return (
+            <mesh key={`bulb${i}`} position={[Math.cos(a) * 12, Math.sin(a) * 12, 0.3]}>
+              <sphereGeometry args={[0.22, 8, 8]} />
+              <meshStandardMaterial color="#fff7cc" emissive="#fde68a" emissiveIntensity={2.6} toneMapped={false} />
+            </mesh>
+          );
+        })}
         <mesh>
           <torusGeometry args={[9, 0.18, 6, 40]} />
           <meshStandardMaterial color="#c7d2fe" metalness={0.4} roughness={0.4} />
@@ -200,11 +210,15 @@ function Stalls() {
         <group key={s.label} position={[s.x, 0, s.z]}>
           <mesh position={[0, 1.2, 0]} castShadow receiveShadow>
             <boxGeometry args={[3.4, 2.4, 2.6]} />
-            <meshStandardMaterial color="#fef3c7" roughness={0.8} />
+            <meshStandardMaterial map={stripeFabric(s.color, "#fdf6e3", 7)} roughness={0.85} />
           </mesh>
           <mesh position={[0, 2.6, 0]} rotation={[0.18, 0, 0]} castShadow>
             <boxGeometry args={[3.8, 0.3, 1.6]} />
             <meshStandardMaterial color={s.color} roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0.65, 1.36]} castShadow>
+            <boxGeometry args={[3.4, 0.5, 0.16]} />
+            <meshStandardMaterial map={woodPlanks(11)} roughness={0.85} />
           </mesh>
           <mesh position={[0, 1.5, 1.32]}>
             <boxGeometry args={[3.2, 0.9, 0.1]} />
@@ -327,7 +341,12 @@ function CarnivalInteractables() {
   );
 }
 
+let _grass: THREE.CanvasTexture | null = null;
+let _path: THREE.CanvasTexture | null = null;
+
 export default function DreamCarnival() {
+  const grassTex = useMemo(() => (_grass ??= grassBlades(88)), []);
+  const pathTex = useMemo(() => (_path ??= groundSpeckle("#d9b98c", ["#c9a878", "#e8caa0", "#bf9a6a"], 51, 3)), []);
   return (
     <>
       <Sky sunPosition={[-70, 14, -90]} turbidity={9} rayleigh={2.4} mieCoefficient={0.02} />
@@ -349,11 +368,11 @@ export default function DreamCarnival() {
       {/* ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[95, 56]} />
-        <meshStandardMaterial color="#3f6b3a" roughness={0.95} />
+        <meshStandardMaterial map={grassTex} color="#7cc47a" roughness={0.95} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 20]} receiveShadow>
         <planeGeometry args={[7, 60]} />
-        <meshStandardMaterial color="#b98a5a" roughness={1} />
+        <meshStandardMaterial map={pathTex} color="#e0b98a" roughness={1} />
       </mesh>
       <pointLight position={[0, 5, 3]} color="#fde68a" intensity={26} distance={34} />
       <FerrisWheel />

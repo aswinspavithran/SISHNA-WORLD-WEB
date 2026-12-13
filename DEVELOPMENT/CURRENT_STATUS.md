@@ -33,3 +33,11 @@ Until then, cloud status shows "enable Anonymous auth" and local IndexedDB saves
 - Regions unbuilt: mystery_forest, snow_adventure, ocean_world, galaxy_zone, mansion
 - Audio system still pending (TASK-016)
 - Vercel prod env needed: PROFILE_PINS, SESSION_SECRET, NEXT_PUBLIC nothing (firebase config is in code by design)
+
+## Session 3 — realism pass
+- Added: ACES tone mapping, soft shadows, procedural IBL, HDR bloom + vignette (quality-gated)
+- Procedural canvas textures (facades, fabric, grass, wood, speckle) + organic merged geometry
+- Paradies Island: slope-aware rock/snow coloring, reflective PBR water, palm fronds, noisy crowns
+- Neon City: setback towers, glowing window facades, sidewalks, lane dashes, antennas
+- Carnival: striped stalls, ferris rim bulbs, grass/sand ground textures
+- Mystery Forest: moss ground texture, organic tree crowns

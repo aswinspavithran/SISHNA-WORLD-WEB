@@ -4,10 +4,13 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { regionInteractables } from "@/lib/game/regions";
+import { groundSpeckle, treeCrownGeometry } from "@/lib/game/textures";
 
 function runeColor(i: number) {
   return ["#22d3ee", "#a78bfa", "#f472b6"][i % 3];
 }
+
+const crownGeo = treeCrownGeometry();
 
 function EnchantedTrees() {
   const trees = useMemo(() => {
@@ -51,14 +54,9 @@ function EnchantedTrees() {
             <torusGeometry args={[0.85, 0.07, 6, 24]} />
             <meshStandardMaterial color={tr.c} emissive={tr.c} emissiveIntensity={1.5} toneMapped={false} />
           </mesh>
-          {/* canopy */}
-          <mesh position={[0, tr.h + 1.6, 0]} castShadow>
-            <icosahedronGeometry args={[2.6, 0]} />
+          {/* organic canopy (merged noisy blobs) */}
+          <mesh geometry={crownGeo} position={[0, tr.h + 1.9, 0]} scale={[1.9, 1.7, 1.9]} castShadow>
             <meshStandardMaterial color="#14532d" roughness={1} flatShading />
-          </mesh>
-          <mesh position={[0, tr.h + 3.4, 0]} castShadow>
-            <icosahedronGeometry args={[1.7, 0]} />
-            <meshStandardMaterial color="#166534" roughness={1} flatShading />
           </mesh>
           {/* floating glow orb */}
           <mesh
@@ -401,7 +399,10 @@ function ForestInteractables() {
   );
 }
 
+let _moss: THREE.CanvasTexture | null = null;
+
 export default function MysteryForest() {
+  const mossTex = useMemo(() => (_moss ??= groundSpeckle("#ffffff", ["#dce8dc", "#c9dcc9", "#eef5ee", "#b9cfb9"], 777, 30)), []);
   return (
     <>
       <Sky sunPosition={[-50, 8, -70]} turbidity={12} rayleigh={3} mieCoefficient={0.03} />
@@ -423,7 +424,7 @@ export default function MysteryForest() {
       {/* mossy ground + clearings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[80, 52]} />
-        <meshStandardMaterial color="#1c3a24" roughness={1} />
+        <meshStandardMaterial map={mossTex} color="#5d8a63" roughness={1} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -38]} receiveShadow>
         <circleGeometry args={[11, 32]} />
