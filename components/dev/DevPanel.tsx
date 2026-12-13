@@ -6,7 +6,7 @@ import { useGame } from "@/stores/gameStore";
 import { usePerf } from "@/stores/perfStore";
 import { saveNow } from "@/lib/save/autosave";
 import { exportSave } from "@/lib/save/db";
-import { heightAt } from "@/lib/game/terrain";
+import { groundAt } from "@/lib/game/regions";
 
 type Tab = "world" | "quests" | "minigames" | "birthday" | "save" | "debug";
 
@@ -113,7 +113,7 @@ export default function DevPanel() {
                 {TELEPORTS.map((t) => (
                   <button key={t.label} className={btn}
                     onClick={() => {
-                      const y = heightAt(t.x, t.z);
+                      const y = groundAt(useGame.getState().save.world, t.x, t.z);
                       useGame.getState().patch({ position: { x: t.x, y, z: t.z } });
                       toast(`Teleported: ${t.label}`, "⚡");
                     }}>
@@ -141,7 +141,7 @@ export default function DevPanel() {
                 })}
               </div>
               <button className={`${btn} mt-3`}
-                onClick={() => { useGame.getState().patch({ position: { x: 0, y: heightAt(0, 8), z: 8 }, rotationY: 0 }); toast("World reset to spawn", "↺"); }}>
+                onClick={() => { useGame.getState().patch({ position: { x: 0, y: groundAt(useGame.getState().save.world, 0, 8), z: 8 }, rotationY: 0 }); toast("World reset to spawn", "↺"); }}>
                 Reset current world position
               </button>
               <div className="text-[11px] text-white/45 mt-2">

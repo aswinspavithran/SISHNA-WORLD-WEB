@@ -1,27 +1,30 @@
 # SISHNA WORLD — CURRENT STATUS
-- Date: 2026-12-13
-- Current stage: STAGES 1–5 COMPLETE (scaffold, auth, intro/UI, player+Paradise Island, local saves)
-- Branch: develop — latest commit: see `git log origin/develop`
-- Build: `npm run build` PASSES (Next 15.5.29, 0 type errors)
+- Date: 2026-12-13 (session 2)
+- Branch: develop | Build: `npm run build` PASSES (Next 15.5.29)
+- Active task: TASK-006 IN PROGRESS (3 of 8 regions playable)
 
-## Completed systems
-- TASK-001 scaffold + all bible documentation
-- TASK-002 two-profile auth (server-verified PINs, signed httpOnly sessions, rate limiting, dev gate)
-- TASK-003 loading screen, cinematic intro, avatar selection, main menu shell (11 nav items)
-- TASK-004 third-person controller (WASD/joystick, jump, sprint, orbit camera, collisions, terrain follow),
-  Paradise Island (procedural terrain, water, instanced palms/trees/rocks, 3 treasure chests, sign, birthday portal)
-- TASK-005 local save: IndexedDB per-profile namespaces, autosave every 12s + on hide, export/import, session resume
+## Completed since session 1
+- TASK-005 cloud extension: Firebase sync layer (pull newer-wins, debounced push, toggle, status pill)
+- TASK-006 partial: region registry (lib/game/regions.ts), WorldManager scene switching,
+  region-aware ground/obstacles/interactables in PlayerController (circle + AABB colliders),
+  World Map panel with fast travel, **Dream Carnival** + **Neon City** fully built
+- Shared enterProfile session flow (login + session restore now identical)
 
-## Active task: none (claim next from MASTER_TASK_LIST)
-## Next up: TASK-006 (world map + 7 remaining regions) or TASK-007 (arcade 24 games)
+## Playable right now
+Paradise Island (3 chests) · Dream Carnival (2 chests) · Neon City (2 chests) — switch via World Map
 
-## Known limitations (honest)
-- Cloud Firestore sync not wired (requires Firebase project env) — offline/local saves fully working
-- Regions other than Paradise Island are menu-registered but not yet built (TASK-006)
-- Arcade/birthday/mansion/pets panels show honest TASK status cards, not fake features
-- Audio system not yet implemented (TASK-016) — volume sliders persist but are inert
-- Production deploys must set env: PROFILE_PINS, SESSION_SECRET (Vercel project settings)
+## Blocked on user (Firebase)
+Anonymous auth disabled on sishna-world project (verified: auth/admin-restricted-operation).
+To activate cloud saves: 1) Firebase console → Authentication → Sign-in method → Anonymous → Enable.
+2) Deploy firestore.rules (firebase deploy --only firestore:rules).
+Until then, cloud status shows "enable Anonymous auth" and local IndexedDB saves work fully offline.
 
-## Tests performed
-- npm run build: PASS
-- Runtime smoke tests: see report (login/session/dev-gate flows)
+## Next
+- TASK-006: build Mystery Forest, Snow Adventure, Ocean World, Galaxy Zone (+ mansion TASK-011)
+- Then TASK-007 (arcade 24 games)
+
+## Honest limitations
+- Cloud sync dormant until provider enabled (code complete + tested to that boundary)
+- Regions unbuilt: mystery_forest, snow_adventure, ocean_world, galaxy_zone, mansion
+- Audio system still pending (TASK-016)
+- Vercel prod env needed: PROFILE_PINS, SESSION_SECRET, NEXT_PUBLIC nothing (firebase config is in code by design)

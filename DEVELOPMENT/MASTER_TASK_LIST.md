@@ -29,7 +29,7 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 - Status: DONE for local (9dcf8e1) — per-profile DB namespaces, 12s autosave, export/import, session resume. Cloud Firestore sync pending (needs Firebase env, see TASK-019)
 
 ## TASK-006 — Stage 6: World map + remaining 7 regions
-- Status: PENDING (depends TASK-004)
+- Status: IN PROGRESS (5b3ada8) — DONE: region registry, world-map fast travel panel, region-aware physics/ground/obstacles, Dream Carnival (ferris wheel, carousel, bumper cars, stalls, balloons), Neon City (blocks, neon strips, signs, hover cars, grid streets). PENDING: Mystery Forest, Snow Adventure, Ocean World, Galaxy Zone, mansion (planned)
 
 ## TASK-007 — Stage 7: Arcade 24 games
 - Status: PENDING (depends TASK-003)
@@ -72,3 +72,12 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 
 ## TASK-020 — Stage 20: ECE faculty NPC system at GEC (8 faculty + Lalu Sir ROS Lab + schedules)
 - Status: PENDING (depends TASK-009)
+
+
+## TASK-021 — Firebase cloud save sync
+- Assigned AI: LM Arena
+- Status: IN PROGRESS (039c516, 6ba3890)
+- DONE: firebase SDK, lib/cloud/{firebase,sync}.ts, anonymous auth attempt + graceful auth-needed status, pull-merge newer-wins on login, debounced push after local saves, cloud backup toggle + status pill, firestore.rules + firebase.json
+- BLOCKED ON USER: enable Anonymous sign-in (Firebase console → Authentication → Sign-in method → Anonymous → Enable) and deploy rules (`firebase deploy --only firestore:rules` or console paste)
+- Verified: build passes; SDK confirmed auth/admin-restricted-operation until provider enabled
+- Next: after provider enable — live sync test, then optional firebase-admin custom tokens for per-uid isolation

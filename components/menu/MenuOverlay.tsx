@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useUi, type PanelId } from "@/stores/uiStore";
 import { useProfile } from "@/stores/profileStore";
 import { PanelShell, StatusPanel, HomePanel, SettingsPanel, AvatarPanel } from "./panels";
+import WorldMapPanel from "./WorldMapPanel";
 
 const NAV: { id: PanelId; icon: string; label: string; task?: string }[] = [
   { id: "home", icon: "🏠", label: "Home" },
@@ -72,6 +73,8 @@ export default function MenuOverlay() {
   if (panel === "home") return <HomePanel />;
   if (panel === "settings") return <SettingsPanel />;
   if (panel === "avatar") return <AvatarPanel />;
+  if (panel === "worldmap") return <WorldMapPanel title="World Map · Fast Travel" />;
+  if (panel === "explore") return <WorldMapPanel title="Explore the Regions" />;
   const meta = NAV.find((n) => n.id === panel);
   return <StatusPanel title={meta?.label ?? "Panel"} task={meta?.task ?? "TASK"} blurb={BLURB[panel] ?? "Coming in a future development stage."} />;
 }
