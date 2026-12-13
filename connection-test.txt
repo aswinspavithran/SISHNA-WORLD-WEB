@@ -1,6 +1,0 @@
-SISHNA WORLD  
-GitHub Connection Test  
-Repository Creation: SUCCESS  
-File Creation: SUCCESS  
-File Editing: SUCCESS  
-GitHub Update Test: SUCCESS  

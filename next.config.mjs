@@ -1,9 +1,19 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Preview/proxy origins (dev only, harmless in prod).
-  // NOTE: Next matches bare hostnames (not full URLs) — see block-cross-site.js.
-  allowedDevOrigins: ["*.e2b.app"],
-  reactStrictMode: true,
-  eslint: { ignoreDuringBuilds: true },
+  reactStrictMode: false,
+  output: 'standalone',
+  poweredByHeader: false,
+  compress: true,
+  productionBrowserSourceMaps: false,
+  headers: async () => [
+    {
+      source: '/assets/:path*',
+      headers: [
+        { key: 'Cache-Control', value: 'public, max-age=3600' },
+        { key: 'Access-Control-Allow-Origin', value: '*' }
+      ]
+    }
+  ]
 };
+
 export default nextConfig;

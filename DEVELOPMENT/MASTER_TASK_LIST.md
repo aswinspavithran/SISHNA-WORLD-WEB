@@ -1,127 +1,86 @@
 # SISHNA WORLD — MASTER TASK LIST
-Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtasks | Deps | Tests | Bugs | Commit | Next.
 
-## TASK-001 — Stage 1: Project scaffold + docs foundation
-- Assigned AI: LM Arena (session 2026-12-13)
-- Branch: develop
-- Status: DONE
-- Required files: package.json, tsconfig, next config, tailwind, app shell, bibles, dev docs
-- Created: (pending) Modified: (pending)
-- Completed subtasks: [x] repo inspected [x] branch develop created [x] GAME/CHARACTER/WORLD/ASSET/GAMEPLAY/TECHNICAL docs [x] DEVELOPMENT_RULES
-- Completed subtasks (cont): [x] Next.js 15 + R3F 9 + Tailwind 4 scaffold [x] npm run build passes [x] pushed
-- Dependencies: none
-- Testing: npm run build PASSED (4 routes, 0 errors)
-- Known bugs: none
-- Latest commit: f47fca7
-- Next action: none (complete)
+Status legend: [x] done · [~] partial · [ ] planned
 
-## TASK-002 — Stage 2: Two-profile auth + sessions + dev authorization
-- Status: DONE (2a28c53) — server PIN verify, HMAC sessions, 5-fail lockout, /api/dev gate, PIN pad UI
-- Required: app/api/auth/*, lib/auth/*, components/profile/*, rate limiting, signed httpOnly cookies, /api/dev gate
+## 1. Foundation
+- [x] Next.js 14 + TypeScript + three.js + zustand project
+- [x] Design system (globals.css): palette, frames, buttons, panels, HUD
+- [x] State machine (intro → avatar → menu → world/arcade/surprise/pet/mansion/achievements/settings)
+- [x] Save system: IndexedDB + localStorage mirror + debounced writes + export/import/reset
+- [x] Firebase config + optional cloud backup (fails silently, offline-first)
+- [x] Procedural audio engine: per-mood generative music + SFX (click/pickup/reward/achievement/blow/fireworks)
 
-## TASK-003 — Stage 3: Intro, loading screen, avatar selection, main menu shell
-- Status: DONE (85b580a) — loading progress, cinematic intro, avatar picker, 11-item nav shell
+## 2. Visual asset pipeline
+- [x] ASSET_BIBLE.md: naming convention, manifest, AI slot spec
+- [x] AI generation pipeline scripts (rate-limit friendly) + procedural fallback art for every slot
+- [x] Crafted logo (gold typography), button plates, panel frames
+- [x] Stylized background scenes (sunset island, night garden, neon skyline, …)
+- [x] Provided art integrated: Paradise Island map, character sheets
+- [~] AI-generated replacements for background/card slots (service rate-limited during build — slots and prompts documented in ASSET_BIBLE §5, pipeline ready)
 
-## TASK-004 — Stage 4: Player controller, camera, collision, Paradise Island
-- Status: DONE (f47fca7) — WASD+joystick, jump/sprint, orbit camera, circle colliders, terrain, water, instanced vegetation, 3 chests + sign + portal interactables
+## 3. Characters (realistic humans, no primitives)
+- [x] Sishna — textured human female (Mixamo Michelle), 1.62m normalized
+- [x] Aswin — photoreal scanned human male (Avaturn), dark shirt + jeans look
+- [x] 10 NPC humans from the same rigged models with clothing tint variants (Anusree, Aravind, Mubi, Farah, Amal, Gouri, Kiran, Sneha, Firoz, Professor Devan)
+- [x] True world-space animation retargeting (scripts/retarget_michelle.mjs) — Idle/Walk/Run/Cheer/Talk/Samba
+- [x] Animation state machine with crossfade + alias fallbacks
+- [x] Skeletal rigs verified: face, hands w/ fingers (65-joint), legs, clothing
+- [x] Companion AI: follow/walk/run/catch-up/teleport recovery/idle look-at
+- [x] NPC wandering + interaction lines + wave on greet
+- [ ] Facial morph-target expressions (blend shapes present on gentleman; full FK faces pending)
+- [ ] Additional clips: sit, stand-up, jump-and-fall (currently aliased to Idle)
 
-## TASK-005 — Stage 5: IndexedDB save system, autosave, import/export, Continue Adventure
-- Status: DONE for local (9dcf8e1) — per-profile DB namespaces, 12s autosave, export/import, session resume. Cloud Firestore sync pending (needs Firebase env, see TASK-019)
+## 4. Paradise Island (real 3D geometry — never a fake background)
+- [x] Procedural island terrain with vertex-coloured beach→grass→rock→snow bands
+- [x] Animated ocean (vertex waves), gradient sky dome, canvas clouds, fog, day/night cycle
+- [x] 8 zones: Island Village, Mystic Forest, Golden Beach, Crystal Peak, Waterfall Valley, Ancient Ruins, Sky Islands, Lighthouse Point
+- [x] Village houses, lanterns, cafe; glowing mushrooms + fireflies forest; crystals peak; waterfall + bridge; ruins with runes; rotating lighthouse beam; floating sky islands + magic portal (two-way teleport)
+- [x] Instanced flowers, palms, rocks; shadow casting; quality presets (low/med/high)
+- [x] Third-person controller: WASD/arrows, mouse-drag camera, wheel zoom, sprint, jump, gravity, collision circles, terrain clamp
+- [x] Mobile: virtual joystick + jump/run/interact buttons + touch camera
+- [x] Collectibles: coins, gems, hearts, 7 birthday stars (persistent)
+- [x] Interactables: welcome sign, cafe, bench, telescope, ancient chest, sky portal
+- [x] Minimap (SVG) + zone detection + HUD chips
+- [x] Balloons + fireworks + celebration dance system
 
-## TASK-006 — Stage 6: World map + remaining 7 regions
-- Status: IN PROGRESS (5b3ada8) — DONE: region registry, world-map fast travel panel, region-aware physics/ground/obstacles, Dream Carnival (ferris wheel, carousel, bumper cars, stalls, balloons), Neon City (blocks, neon strips, signs, hover cars, grid streets). DONE also: Mystery Forest (enchanted trees w/ rune rings, glowing mushroom instances, ruins, sealed secret door, puzzle chamber, glowing pond + waterfall, fireflies, 2 chests). PENDING: Snow Adventure, Ocean World, Galaxy Zone, mansion (planned)
+## 5. Arcade (14 fully playable games)
+- [x] Memory Match, Whack-a-Mole, Reaction Test, Number Puzzle (8-puzzle), Word Guess, Maze Escape, Bubble Pop, Flappy Flying, Match Three, Treasure Hunt, Endless Runner, Rhythm Tap, Island Bowling, Penalty Shootout
+- [x] Shared shell: best score, plays, coin rewards, high-score detection, achievements
+- [ ] Remaining 10 of the 24-game target (roadmap: kart race, fishing, cooking, jigsaw, block puzzle, archery, basketball, snowboard, space survival, football league)
 
-## TASK-007 — Stage 7: Arcade 24 games
-- Status: PENDING (depends TASK-003)
+## 6. Birthday adventure
+- [x] 7 hidden birthday stars across the island
+- [x] Completion cinematic: dance, fireworks, editable message (BIRTHDAY_MESSAGE in config.ts), replayable
+- [x] Main world stays playable without the storyline
 
-## TASK-008 — Stage 8: Jyothi Engineering College + time scenarios + NPCs + 24 college games
-- Status: PENDING (depends TASK-006)
+## 7. Aswin's Special Surprise ("Our Memory World")
+- [x] Phase 1 Mysterious Invitation (exact doc copy)
+- [x] Phase 2 Secret Garden: night sky, glowing flowers, fireflies, butterflies, 3 garden stars, treasure chest + golden key, portal unlock
+- [x] Phase 3 Special Birthday Room: cake, candles, balloons, fairy lights, gifts, golden dust
+- [x] Phase 4 Make a Wish (honour-based, private input stored locally, skip allowed)
+- [x] Phase 5 Candle blowing: microphone (Web Audio, local-only) + press-and-hold fallback, progressive extinguish, confetti
+- [x] Phase 6 Cake cutting: knife → slices separate → celebration
+- [x] Phase 7 Aswin's personal message: typewriter + recorded voice (assets/audio/aswin_message.mp3), editable in config.ts
+- [x] Phase 8 Bonus secrets: hidden message, wish generator, funny challenges, trophy
+- [x] Permanent Aswin companion inside the surprise (no skip/hide), stuck-recovery
+- [x] Exit companion choice ("YES, COME WITH ME") per spec §27
 
-## TASK-009 — Stage 9: GEC / Huggamug / Rapid Tech + story unlock system
-- Status: PENDING (depends TASK-008)
+## 8. Meta systems
+- [x] Achievements (12) with popup toasts
+- [x] Pet world: adopt/naming, feed/play/groom, decaying stats
+- [x] Mansion: 10 purchasable decorations with coin economy
+- [x] Avatar studio: character sheets + outfit selection (persisted)
+- [x] Settings: volumes, sensitivity, quality, fullscreen, save export/import, guarded reset
+- [x] "Created with care by Aswin." credit across screens
 
-## TASK-010 — Stage 10: Aswin companion AI + scooter + exit choice
-- Status: PENDING (depends TASK-009)
+## 9. Deployment
+- [x] Production build passes (Next.js standalone)
+- [x] Assets: all referenced paths exist (no fake paths)
+- [x] Push to GitHub develop → Vercel auto-deploy pipeline
+- [ ] Vercel deployment protection (SSO) must be disabled by Aswin for public access — see CURRENT_STATUS.md
 
-## TASK-011 — Stage 11: Mansion + family + pets + avatar studio
-- Status: PENDING (depends TASK-004)
-
-## TASK-012 — Stage 12: Missions, rewards, collectibles, achievements, Random Fun Center
-- Status: PENDING (depends TASK-003)
-
-## TASK-013 — Stage 13: Birthday Adventure (7 stars, treasure room)
-- Status: PENDING (depends TASK-006)
-
-## TASK-014 — Stage 14: Aswin's Special Surprise (8 phases, candle mic/touch, cake cutting)
-- Status: PENDING (depends TASK-010, TASK-013)
-
-## TASK-015 — Stage 15: Developer panel tabs + save management + debug
-- Status: PENDING (depends TASK-002, TASK-005)
-
-## TASK-016 — Stage 16: Audio system + settings panel
-- Status: PENDING (depends TASK-003)
-
-## TASK-017 — Stage 17: Performance presets, mobile optimization, error boundaries
-- Status: PENDING (depends TASK-004)
-
-## TASK-018 — Stage 18: QA — acceptance tests 1–10, mobile/desktop matrix
-- Status: PENDING (depends all)
-
-## TASK-019 — Stage 19: Production build + Vercel deployment
-- Status: DONE (2026-12-13) — LIVE at https://sishna-world.vercel.app (production deploy dpl_GWHqTByBYcJzEG6UsfF5wKSA9tCr from develop@e77e331, build 70s, PROMOTED)
-- Fixed: Vercel project framework was "Other" (caused STATIC_BUILD_NO_OUT_DIR static-site failure) → set to Next.js; production branch was github-connection-test → production deployed from develop (user should switch Production Branch to develop in dashboard for auto-deploys)
-- Server env vars created on Vercel (encrypted): PROFILE_PINS, SESSION_SECRET
-- Verified live: homepage 200, ASWIN/SISHNA login 200, session cookie roundtrip, wrong PIN 401, rate limit active
-
-## TASK-020 — Stage 20: ECE faculty NPC system at GEC (8 faculty + Lalu Sir ROS Lab + schedules)
-- Status: PENDING (depends TASK-009)
-
-
-## TASK-021 — Firebase cloud save sync
-- Assigned AI: LM Arena
-- Status: IN PROGRESS (039c516, 6ba3890)
-- DONE: firebase SDK, lib/cloud/{firebase,sync}.ts, anonymous auth attempt + graceful auth-needed status, pull-merge newer-wins on login, debounced push after local saves, cloud backup toggle + status pill, firestore.rules + firebase.json
-- BLOCKED ON USER: enable Anonymous sign-in (Firebase console → Authentication → Sign-in method → Anonymous → Enable) and deploy rules (`firebase deploy --only firestore:rules` or console paste)
-- Verified: build passes; SDK confirmed auth/admin-restricted-operation until provider enabled
-- Next: after provider enable — live sync test, then optional firebase-admin custom tokens for per-uid isolation
-
-
-## TASK-022 — AI-generated visual asset pipeline
-- Assigned AI: LM Arena
-- Status: IN PROGRESS (batch 1 done)
-- DONE batch 1: design system (palette/style/lighting tokens), naming convention, folder structure public/assets/{backgrounds,birthday,worlds,ui/buttons,ui/icons,characters,collectibles,audio}, 9 WebP assets generated (main menu bg, loading bg, birthday bg, 4 region thumbs, 2 button plates), DEVELOPMENT/ASSET_MANIFEST.md with exact prompts, GameButton component (hover/pressed/disabled/focus-visible/touch states, live text over plate art), wired: login backdrop, loading backdrop, world-map region cards, UNLOCK CTA, SAVE LOOK, switch profile
-- NEXT batch 2: remaining region thumbs, arcade/mansion/avatar-studio backgrounds, achievement art, collectible/inventory icons, decorative frames, bg_surprise, mobile variants
-- Acceptance: art-directed screens, no flattened screenshots, all buttons interactive + keyboard/touch accessible, every asset listed in manifest
-
-## TASK-023 — Critical character realism upgrade (human-like 3D avatars)
-- Assigned AI: LM Arena
-- Status: IN PROGRESS (humanoid rig v1 done, pending visual QA)
-- DONE: full rewrite of components/game/player/Avatar3D.tsx — no more capsules/spheres-only body:
-  - Head: shaped skull + jaw, ears, nose (bridge/tip/nostrils), lips (upper/lower), eyebrows, eyes with sclera/iris/pupil/highlight + tracking groups, blinking eyelids (random 2.1–5.5s), layered hair (volume, fringe, side locks, ponytail)
-  - Body: neck, t-shirt torso with collar + deltoids, arms with sleeves/elbows/wrists, hands with palms + 4 fingers × 2 phalanges + thumb each, legs with knees + jeans + sneakers (sole/toe)
-  - Rig: hierarchical joints (hips/knees/shoulders/elbows/spine/neck/head) with damped pose system
-  - Animations: idle breathing + weight sway, walk, run (lean + stride), turn lean (direction-change detection), jump tuck (vertical velocity), wave/talk/celebrate gestures (optional prop), look-around head tracking, eye pupil tracking, random blinking — all transitions damped (no teleporting)
-  - Materials shared/disposed via useMemo; castShadow on major meshes
-- API: <Avatar3D /> unchanged; new optional props avatarOverride + gesture (for companion/NPC reuse in TASK-010/008)
-- NEXT: visual QA from front/side/back (user eyes on dev server), NPC/companion instances with per-character configs, sitting/holding poses when contexts land (mansion/college stages)
-- Acceptance test (user): walk/run/turn/idle in game; face/hands/fingers/clothing visible; human silhouette, not primitive shapes; performance OK on laptop + mobile
-
-## TASK-024 — Paradise Island: 9 canonical locations (per reference map)
-- Assigned AI: LM Arena
-- Status: IN PROGRESS (spec committed; landmarks partial)
-- Reference: DEVELOPMENT/references/Sishna World_ Paradise Island Map.png (layout source of truth)
-- Scope: Island Village, Mystic Forest, Golden Beach, Paradise Lake, Waterfall Valley, Ancient Ruins, Crystal Peak, Sky Islands, Lighthouse Point — connected terrain, collision, interactions, per WORLD_BIBLE table
-- Next: terrain zones + landmark geometry per location, then interaction/collision verification pass
-
-## TASK-025 — Base characters per reference sheet (Sishna & Aswin)
-- Assigned AI: LM Arena
-- Status: IN PROGRESS
-- Reference: DEVELOPMENT/references/Sishna and Aswin Character Sheets.png
-- DONE: identity presets (lib/game/wardrobe.ts), AvatarConfig extended (pantsColor/hairStyle/dress/backpack/skinTone), Avatar3D renders ponytail/long/curly hair, kurta/saree/gown dresses, backpack, per-profile default saves
-- Next: visual QA vs sheet, stubble shading for Aswin, expression states (smile/laugh) on the rig
-
-## TASK-026 — Modular clothing / wardrobe system
-- Assigned AI: LM Arena
-- Status: IN PROGRESS (foundation)
-- DONE: lib/game/wardrobe.ts (categories: identity, casual, traditional incl. sarees/Kasavu, western, special), AvatarPanel wardrobe tabs applying item patches to draft avatar, dress overlay meshes on base rig
-- Next: saree drape variants + pallu animation, accessories (earrings/bangles), preview rotate/zoom, favourites, full item catalogue
+## 10. Known follow-ups
+- [ ] Replace procedural background/card art slots with AI art when the generation service quota resets (pipeline ready, see ASSET_BIBLE §5)
+- [ ] More NPC schedules (day/night routines) and college memory world (Jyothi College) as phase 2 content
+- [ ] Kart racing / fishing / cooking games toward the 24-game target
+- [ ] Facial expression morphs wired to dialogue
