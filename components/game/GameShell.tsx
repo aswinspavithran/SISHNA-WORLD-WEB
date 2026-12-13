@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useMemo } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import ParadiseIsland from "./world/ParadiseIsland";
+import WorldManager from "./world/WorldManager";
 import PlayerController from "./player/PlayerController";
 import HUD from "./ui/HUD";
 import MobileControls from "./ui/MobileControls";
@@ -66,7 +66,7 @@ export default function GameShell() {
         style={{ touchAction: "none" }}
       >
         <Suspense fallback={null}>
-          <ParadiseIsland />
+          <WorldManager />
           <PlayerController />
         </Suspense>
         <FpsCounter />

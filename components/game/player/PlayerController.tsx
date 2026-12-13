@@ -2,9 +2,8 @@
 import { useRef, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { heightAt } from "@/lib/game/terrain";
-import { getObstacles } from "@/lib/game/vegetation";
-import { getInteractables } from "@/lib/game/interactables";
+import { groundAt, regionObstacles, regionInteractables, type Obstacle } from "@/lib/game/regions";
+import type { Interactable } from "@/lib/game/interactables";
 import { useInput } from "@/stores/inputStore";
 import { useUi } from "@/stores/uiStore";
 import { useGame } from "@/stores/gameStore";
@@ -28,18 +27,25 @@ export default function PlayerController() {
   const lastPrompt = useRef<string | null>(null);
   const saveTick = useRef(0);
   const initialized = useRef(false);
-  const obstacles = useMemo(() => getObstacles(), []);
-  const interactables = useMemo(() => getInteractables(), []);
+  const world = useGame((s) => s.save.world);
+  const obstacles: Obstacle[] = useMemo(() => regionObstacles(world), [world]);
+  const interactables: Interactable[] = useMemo(() => regionInteractables(world), [world]);
+  const ground = useMemo(() => (x: number, z: number) => groundAt(world, x, z), [world]);
 
-  // hydrate position from save once
+  // hydrate position from save once; reposition on fast travel (world change)
   useEffect(() => {
     const s = useGame.getState().save;
-    if (!initialized.current && s.position) {
-      pos.current.set(s.position.x, Math.max(s.position.y, heightAt(s.position.x, s.position.z)), s.position.z);
-      yaw.current = s.rotationY ?? 0;
-      initialized.current = true;
-    }
-  }, []);
+    if (!s.position) return;
+    const gy = groundAt(s.world, s.position.x, s.position.z);
+    pos.current.set(s.position.x, Math.max(s.position.y, gy), s.position.z);
+    vel.current.set(0, 0, 0);
+    yaw.current = s.rotationY ?? 0;
+    onGround.current = false;
+    initialized.current = true;
+    lastPrompt.current = null;
+    useUi.getState().setInteractPrompt(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world]);
 
   // keyboard
   useEffect(() => {
@@ -142,31 +148,55 @@ export default function PlayerController() {
       pos.current.y += vel.current.y * dt;
 
       // terrain + water boundary
-      const gh = heightAt(pos.current.x, pos.current.z);
+      const gh = ground(pos.current.x, pos.current.z);
       if (gh < -0.7) { // deep water blocks
         pos.current.x = prevX;
         pos.current.z = prevZ;
         vel.current.x = 0;
         vel.current.z = 0;
       }
-      const ground = Math.max(heightAt(pos.current.x, pos.current.z), -0.55);
-      if (pos.current.y <= ground) {
-        pos.current.y = ground;
+      const groundY = Math.max(ground(pos.current.x, pos.current.z), -0.55);
+      if (pos.current.y <= groundY) {
+        pos.current.y = groundY;
         vel.current.y = 0;
         onGround.current = true;
       } else onGround.current = false;
 
-      // obstacle push-out (circle colliders)
+      // obstacle push-out (circle + AABB box colliders)
       const pr = 0.45;
       for (const o of obstacles) {
-        const ddx = pos.current.x - o.x;
-        const ddz = pos.current.z - o.z;
-        const rr = o.r + pr;
-        const d2 = ddx * ddx + ddz * ddz;
-        if (d2 < rr * rr && d2 > 1e-6) {
-          const d = Math.sqrt(d2);
-          pos.current.x = o.x + (ddx / d) * rr;
-          pos.current.z = o.z + (ddz / d) * rr;
+        if (o.kind === "circle") {
+          const ddx = pos.current.x - o.x;
+          const ddz = pos.current.z - o.z;
+          const rr = o.r + pr;
+          const d2 = ddx * ddx + ddz * ddz;
+          if (d2 < rr * rr && d2 > 1e-6) {
+            const d = Math.sqrt(d2);
+            pos.current.x = o.x + (ddx / d) * rr;
+            pos.current.z = o.z + (ddz / d) * rr;
+          }
+        } else {
+          const cx = Math.max(o.minX, Math.min(pos.current.x, o.maxX));
+          const cz = Math.max(o.minZ, Math.min(pos.current.z, o.maxZ));
+          const dx = pos.current.x - cx;
+          const dz = pos.current.z - cz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < pr * pr) {
+            if (d2 > 1e-6) {
+              const d = Math.sqrt(d2);
+              pos.current.x = cx + (dx / d) * pr;
+              pos.current.z = cz + (dz / d) * pr;
+            } else {
+              // inside the box: push out through nearest face
+              const dl = pos.current.x - o.minX, dr2 = o.maxX - pos.current.x;
+              const db = pos.current.z - o.minZ, dt = o.maxZ - pos.current.z;
+              const m = Math.min(dl, dr2, db, dt);
+              if (m === dl) pos.current.x = o.minX - pr;
+              else if (m === dr2) pos.current.x = o.maxX + pr;
+              else if (m === db) pos.current.z = o.minZ - pr;
+              else pos.current.z = o.maxZ + pr;
+            }
+          }
         }
       }
 
@@ -227,7 +257,7 @@ export default function PlayerController() {
       targetPos.y + sp * dist + 0.4,
       targetPos.z + Math.cos(yaw.current) * cp * dist
     );
-    const camGround = heightAt(desired.x, desired.z) + 0.5;
+    const camGround = ground(desired.x, desired.z) + 0.5;
     if (desired.y < camGround) desired.y = camGround;
     camera.position.lerp(desired, 1 - Math.exp(-9 * dt));
     camera.lookAt(targetPos);

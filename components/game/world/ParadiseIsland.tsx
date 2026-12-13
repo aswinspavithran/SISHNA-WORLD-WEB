@@ -230,7 +230,7 @@ function InteractableObjects() {
 
 export default function ParadiseIsland() {
   return (
-    <group>
+    <>
       <Sky sunPosition={[60, 40, -30]} turbidity={6} rayleigh={1.4} />
       <hemisphereLight args={["#bfe3ff", "#3d5c2f", 0.55]} />
       <directionalLight
@@ -252,6 +252,6 @@ export default function ParadiseIsland() {
       <TreeInstances />
       <RockInstances />
       <InteractableObjects />
-    </group>
+    </>
   );
 }
