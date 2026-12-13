@@ -44,17 +44,17 @@ export async function loadSave(saveId: string): Promise<SaveData> {
     const db = await open(saveId);
     const raw = await tx<SaveData | undefined>(db, "readonly", (s) => s.get(KEY) as IDBRequest<SaveData | undefined>);
     db.close();
-    if (raw && raw.version === SAVE_VERSION) return { ...defaultSave(), ...raw };
-    if (raw) return migrate(raw);
-    return defaultSave();
+    if (raw && raw.version === SAVE_VERSION) return { ...defaultSave(saveId), ...raw };
+    if (raw) return migrate(raw, saveId);
+    return defaultSave(saveId);
   } catch {
-    return defaultSave(); // offline/unavailable -> fresh default, never crash
+    return defaultSave(saveId); // offline/unavailable -> fresh default, never crash
   }
 }
 
-function migrate(old: SaveData): SaveData {
+function migrate(old: SaveData, saveId = ""): SaveData {
   // Future migrations land here. v1 is current.
-  return { ...defaultSave(), ...old, version: SAVE_VERSION };
+  return { ...defaultSave(saveId), ...old, version: SAVE_VERSION };
 }
 
 export async function writeSave(saveId: string, data: SaveData): Promise<void> {
@@ -64,7 +64,7 @@ export async function writeSave(saveId: string, data: SaveData): Promise<void> {
 }
 
 export async function resetSave(saveId: string): Promise<SaveData> {
-  const fresh = defaultSave();
+  const fresh = defaultSave(saveId);
   await writeSave(saveId, fresh);
   return fresh;
 }
@@ -77,7 +77,7 @@ export async function exportSave(saveId: string): Promise<string> {
 export async function importSave(saveId: string, json: string): Promise<SaveData> {
   const parsed = JSON.parse(json) as SaveData;
   if (typeof parsed !== "object" || parsed === null) throw new Error("Invalid save file");
-  const merged = { ...defaultSave(), ...parsed, version: SAVE_VERSION };
+  const merged = { ...defaultSave(saveId), ...parsed, version: SAVE_VERSION };
   await writeSave(saveId, merged);
   return merged;
 }

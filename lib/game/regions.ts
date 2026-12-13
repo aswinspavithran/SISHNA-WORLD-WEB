@@ -91,6 +91,23 @@ const NEON_INTERACTS: Interactable[] = [
   { id: "chest_holo_star", kind: "chest", label: "Open the block treasure", x: -24, y: 0, z: -8, reward: 55, collectible: "holo_star" },
 ];
 
+/** Paradise Island landmark layout (TASK-024) — shared by renderer + collision.
+ *  Positions follow the canonical map (DEVELOPMENT/references/Sishna World_ Paradise Island Map.png):
+ *  Village SW, Mystic arch W, Ruins center-S, Lighthouse SE, Golden Beach pier E. */
+export const PARADISE_LANDMARKS = {
+  houses: [
+    { x: -28, z: 24, rot: 0.4 },
+    { x: -22, z: 29, rot: -0.3 },
+    { x: -33, z: 18, rot: 0.9 },
+    { x: -24, z: 17, rot: 0.1 },
+    { x: -31, z: 27, rot: -0.7 },
+  ],
+  lighthouse: { x: 34, z: 30 },
+  ruins: { x: 4, z: -16 },
+  mysticArch: { x: -40, z: -6 },
+  pier: { x: 52, z: 4, x2: 88 }, // Golden Beach pier runs east
+};
+
 export function regionObstacles(world: string): Obstacle[] {
   if (world === "dream_carnival") return CARNIVAL_CIRCLES.map((c) => ({ kind: "circle" as const, ...c }));
   if (world === "mystery_forest") {
@@ -119,8 +136,26 @@ export function regionObstacles(world: string): Obstacle[] {
       maxZ: b.z + b.d / 2 + PAD,
     }));
   }
-  // paradise
-  return islandObstacles().map((o) => ({ kind: "circle" as const, x: o.x, z: o.z, r: o.r }));
+  // paradise (+ landmark colliders, TASK-024)
+  const base = islandObstacles().map((o) => ({ kind: "circle" as const, x: o.x, z: o.z, r: o.r }));
+  const L = PARADISE_LANDMARKS;
+  const boxes = L.houses.map((h) => ({
+    kind: "box" as const,
+    minX: h.x - 2.1,
+    maxX: h.x + 2.1,
+    minZ: h.z - 2.1,
+    maxZ: h.z + 2.1,
+  }));
+  const circles = [
+    { kind: "circle" as const, x: L.lighthouse.x, z: L.lighthouse.z, r: 2.6 },
+    { kind: "circle" as const, x: L.mysticArch.x - 2.4, z: L.mysticArch.z, r: 1.1 },
+    { kind: "circle" as const, x: L.mysticArch.x + 2.4, z: L.mysticArch.z, r: 1.1 },
+    { kind: "circle" as const, x: L.ruins.x, z: L.ruins.z, r: 1.4 },
+    { kind: "circle" as const, x: L.ruins.x + 5, z: L.ruins.z + 1, r: 1.1 },
+    { kind: "circle" as const, x: L.ruins.x + 3, z: L.ruins.z + 5, r: 1.1 },
+    { kind: "circle" as const, x: L.ruins.x - 4, z: L.ruins.z + 3, r: 1.1 },
+  ];
+  return [...base, ...boxes, ...circles];
 }
 
 export function regionInteractables(world: string): Interactable[] {

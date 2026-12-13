@@ -39,6 +39,11 @@ const mix = (a: number, b: number, w: number) => a + (b - a) * w;
 export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DProps) {
   const saved = useGame((s) => s.save.avatar);
   const av = avatarOverride ?? saved;
+  // identity + modular-clothing fields (TASK-025/026) with legacy defaults
+  const pantsColor = av.pantsColor ?? PANTS;
+  const skinTone = av.skinTone ?? SKIN;
+  const hairStyle = av.hairStyle ?? "ponytail";
+  const dress = av.dress ?? "none";
 
   // ---- refs (joint groups) ----
   const root = useRef<THREE.Group>(null);
@@ -73,12 +78,14 @@ export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DP
   const mats = useMemo(() => {
     const std = (color: string, roughness = 0.75, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const skinC = new THREE.Color(skinTone);
+    const skinDarkC = skinC.clone().multiplyScalar(0.84);
     return {
-      skin: std(SKIN, 0.62),
-      skinDark: std(SKIN_DARK, 0.65),
+      skin: std(skinTone, 0.62),
+      skinDark: std(`#${skinDarkC.getHexString()}`, 0.65),
       shirt: std(av.outfitColor, 0.82),
       collar: std(CREAM, 0.8),
-      pants: std(PANTS, 0.85),
+      pants: std(pantsColor, 0.85),
       hair: std(av.hairColor, 0.52),
       lip: std(LIP, 0.55),
       eyeWhite: std("#f8f6f2", 0.18),
@@ -87,10 +94,11 @@ export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DP
       shoe: std(SHOE, 0.7),
       sole: std(SOLE, 0.6),
       dark: std("#1f2937", 0.55),
+      pack: std("#17181c", 0.8),
       pink: std("#f472b6", 0.6),
       red: std("#ef4444", 0.65),
     };
-  }, [av.outfitColor, av.hairColor]);
+  }, [av.outfitColor, av.hairColor, pantsColor, skinTone]);
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -145,7 +153,11 @@ export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DP
     const tr = THREE.MathUtils.clamp(turnRate.current, -1.6, 1.6);
 
     // ---- locomotion amplitudes ----
-    const stride = 1 + run * 0.45;
+    // long dresses (saree/gown) and the knee-length kurta damp the stride so
+    // legs stay inside the skirt volume — no fabric clipping
+    const dressAmp =
+      dress === "saree" || dress === "gown" ? 0.5 : dress === "kurta" ? 0.65 : 1;
+    const stride = (1 + run * 0.45) * dressAmp;
     const gm = gait * (1 - gWv * 0.8); // locomotion reduced while gesturing
     const swing = Math.sin(ph);
     const swing2 = Math.sin(ph + Math.PI);
@@ -381,6 +393,50 @@ export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DP
             <torusGeometry args={[0.07, 0.017, 8, 20]} />
           </mesh>
 
+          {/* ── modular dress overlays (TASK-026) — attach to spine, legs animate beneath ── */}
+          {dress === "kurta" && (
+            <mesh position={[0, -0.1, 0]} castShadow material={mats.shirt}>
+              <cylinderGeometry args={[0.14, 0.185, 0.68, 16]} />
+            </mesh>
+          )}
+          {dress === "saree" && (
+            <>
+              <mesh position={[0, -0.42, 0]} castShadow material={mats.shirt}>
+                <cylinderGeometry args={[0.13, 0.24, 0.9, 16]} />
+              </mesh>
+              {/* pallu draped over left shoulder */}
+              <mesh position={[-0.035, 0.26, 0.135]} rotation={[0.08, 0, 0.55]} material={mats.shirt}>
+                <boxGeometry args={[0.15, 0.58, 0.014]} />
+              </mesh>
+            </>
+          )}
+          {dress === "gown" && (
+            <mesh position={[0, -0.36, 0]} castShadow material={mats.shirt}>
+              <cylinderGeometry args={[0.13, 0.27, 0.8, 16]} />
+            </mesh>
+          )}
+
+          {/* ── backpack (reference sheet) ── */}
+          {av.backpack && (
+            <group>
+              <mesh position={[0, 0.26, -0.2]} castShadow material={mats.pack}>
+                <boxGeometry args={[0.27, 0.36, 0.15]} />
+              </mesh>
+              <mesh position={[0, 0.16, -0.29]} material={mats.pack}>
+                <boxGeometry args={[0.18, 0.16, 0.05]} />
+              </mesh>
+              <mesh position={[0, 0.46, -0.17]} material={mats.pack}>
+                <boxGeometry args={[0.1, 0.05, 0.05]} />
+              </mesh>
+              <mesh position={[-0.09, 0.34, 0.16]} rotation={[-0.12, 0, 0.06]} material={mats.pack}>
+                <boxGeometry args={[0.05, 0.3, 0.028]} />
+              </mesh>
+              <mesh position={[0.09, 0.34, 0.16]} rotation={[-0.12, 0, -0.06]} material={mats.pack}>
+                <boxGeometry args={[0.05, 0.3, 0.028]} />
+              </mesh>
+            </group>
+          )}
+
           {/* ================= ARMS ================= */}
           <group ref={armL} position={[-0.185, SHOULDER_Y, 0]}>
             {/* sleeve */}
@@ -574,9 +630,33 @@ export default function Avatar3D({ avatarOverride, gesture = "none" }: Avatar3DP
               <mesh position={[0.093, -0.01, -0.01]} scale={[0.38, 1.05, 0.85]} material={mats.hair}>
                 <sphereGeometry args={[0.06, 10, 10]} />
               </mesh>
-              <mesh position={[0, -0.02, -0.115]} rotation={[0.25, 0, 0]} scale={[0.55, 1.3, 0.6]} castShadow material={mats.hair}>
-                <sphereGeometry args={[0.05, 10, 10]} />
-              </mesh>
+              {hairStyle === "ponytail" && (
+                <mesh position={[0, -0.02, -0.115]} rotation={[0.25, 0, 0]} scale={[0.55, 1.3, 0.6]} castShadow material={mats.hair}>
+                  <sphereGeometry args={[0.05, 10, 10]} />
+                </mesh>
+              )}
+              {hairStyle === "long" && (
+                <mesh position={[0, -0.07, -0.085]} scale={[0.95, 2.1, 0.8]} castShadow material={mats.hair}>
+                  <sphereGeometry args={[0.075, 12, 12]} />
+                </mesh>
+              )}
+              {hairStyle === "curly" && (
+                <group>
+                  {([
+                    [-0.07, 0.085, 0.03],
+                    [0.07, 0.085, 0.03],
+                    [0, 0.115, 0.01],
+                    [-0.05, 0.1, -0.045],
+                    [0.05, 0.1, -0.045],
+                    [-0.09, 0.04, -0.02],
+                    [0.09, 0.04, -0.02],
+                  ] as [number, number, number][]).map(([cx, cy, cz], i) => (
+                    <mesh key={i} position={[cx, cy, cz]} castShadow material={mats.hair}>
+                      <sphereGeometry args={[0.042, 8, 7]} />
+                    </mesh>
+                  ))}
+                </group>
+              )}
 
               {/* ---- accessories ---- */}
               {acc === "cap" && (

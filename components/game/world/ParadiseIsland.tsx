@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { heightAt, slopeAt, WATER_LEVEL } from "@/lib/game/terrain";
+import { PARADISE_LANDMARKS } from "@/lib/game/regions";
 import { getVegetation } from "@/lib/game/vegetation";
 import { getInteractables } from "@/lib/game/interactables";
 import {
@@ -275,6 +276,244 @@ function InteractableObjects() {
   );
 }
 
+// ── Landmark materials (shared, TASK-024) ──
+const LM = {
+  wall: new THREE.MeshStandardMaterial({ color: "#f2e8d5", roughness: 0.85 }),
+  roof: new THREE.MeshStandardMaterial({ color: "#c25b46", roughness: 0.8 }),
+  roof2: new THREE.MeshStandardMaterial({ color: "#a8483a", roughness: 0.8 }),
+  door: new THREE.MeshStandardMaterial({ color: "#7a4a2f", roughness: 0.7 }),
+  win: new THREE.MeshStandardMaterial({
+    color: "#bfe4f5",
+    emissive: "#9fd4ff",
+    emissiveIntensity: 0.35,
+    roughness: 0.2,
+  }),
+  wood: new THREE.MeshStandardMaterial({ color: "#9c7a4f", roughness: 0.85 }),
+  stone: new THREE.MeshStandardMaterial({ color: "#b9b1a0", roughness: 0.9 }),
+  stoneDark: new THREE.MeshStandardMaterial({ color: "#8f8776", roughness: 0.9 }),
+  beamRed: new THREE.MeshStandardMaterial({ color: "#d84b3f", roughness: 0.7 }),
+  beamWhite: new THREE.MeshStandardMaterial({ color: "#f5efe3", roughness: 0.7 }),
+  lamp: new THREE.MeshStandardMaterial({
+    color: "#cfeeff",
+    emissive: "#ffd9a0",
+    emissiveIntensity: 1.6,
+    roughness: 0.15,
+  }),
+  dark: new THREE.MeshStandardMaterial({ color: "#2c2c34", roughness: 0.6 }),
+  portal: new THREE.MeshStandardMaterial({
+    color: "#c026d3",
+    emissive: "#c026d3",
+    emissiveIntensity: 1.4,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.3,
+  }),
+  sail: new THREE.MeshStandardMaterial({ color: "#f3ead8", roughness: 0.9 }),
+};
+
+function House({ x, z, rot }: { x: number; z: number; rot: number }) {
+  const y = heightAt(x, z);
+  return (
+    <group position={[x, y, z]} rotation={[0, rot, 0]}>
+      <mesh position={[0, 1.3, 0]} castShadow material={LM.wall}>
+        <boxGeometry args={[3.4, 2.6, 3.2]} />
+      </mesh>
+      <mesh position={[0, 3.15, 0]} rotation={[0, Math.PI / 4, 0]} castShadow material={LM.roof}>
+        <coneGeometry args={[2.95, 1.7, 4]} />
+      </mesh>
+      <mesh position={[0, 0.9, 1.63]} material={LM.door}>
+        <boxGeometry args={[0.9, 1.8, 0.08]} />
+      </mesh>
+      <mesh position={[-1.1, 1.65, 1.63]} material={LM.win}>
+        <boxGeometry args={[0.7, 0.7, 0.06]} />
+      </mesh>
+      <mesh position={[1.1, 1.65, 1.63]} material={LM.win}>
+        <boxGeometry args={[0.7, 0.7, 0.06]} />
+      </mesh>
+      <mesh position={[1.72, 1.6, 0]} rotation={[0, Math.PI / 2, 0]} material={LM.win}>
+        <boxGeometry args={[0.7, 0.7, 0.06]} />
+      </mesh>
+      <mesh position={[0, 0.15, 2.2]} castShadow material={LM.wood}>
+        <boxGeometry args={[1.7, 0.3, 1.0]} />
+      </mesh>
+    </group>
+  );
+}
+
+function Lighthouse() {
+  const { x, z } = PARADISE_LANDMARKS.lighthouse;
+  const y = heightAt(x, z);
+  return (
+    <group position={[x, y, z]}>
+      {/* rocks at the base */}
+      <mesh position={[2.4, 0.3, 1.2]} scale={[1.6, 0.9, 1.3]} castShadow material={LM.stoneDark}>
+        <sphereGeometry args={[1.2, 8, 6]} />
+      </mesh>
+      <mesh position={[-2.2, 0.2, -1.4]} scale={[1.4, 0.8, 1.2]} castShadow material={LM.stoneDark}>
+        <sphereGeometry args={[1.2, 8, 6]} />
+      </mesh>
+      {/* striped tower */}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <mesh key={i} position={[0, 1.15 + i * 2.3, 0]} castShadow material={i % 2 ? LM.beamWhite : LM.beamRed}>
+          <cylinderGeometry args={[1.55 - i * 0.12, 1.7 - i * 0.12, 2.3, 18]} />
+        </mesh>
+      ))}
+      {/* gallery + lamp room + roof */}
+      <mesh position={[0, 11.7, 0]} material={LM.dark}>
+        <cylinderGeometry args={[2.0, 2.0, 0.35, 18]} />
+      </mesh>
+      <mesh position={[0, 12.7, 0]} material={LM.lamp}>
+        <cylinderGeometry args={[0.95, 0.95, 1.6, 14]} />
+      </mesh>
+      <mesh position={[0, 14.1, 0]} castShadow material={LM.beamRed}>
+        <coneGeometry args={[1.2, 1.2, 14]} />
+      </mesh>
+      <pointLight position={[0, 12.8, 0]} color="#ffd9a0" intensity={60} distance={45} />
+    </group>
+  );
+}
+
+function AncientRuins() {
+  const { x, z } = PARADISE_LANDMARKS.ruins;
+  const y = heightAt(x, z);
+  const cols: [number, number, number][] = [
+    [0, 0, 4.2],
+    [5, 1, 2.6],
+    [3, 5, 3.4],
+    [-4, 3, 1.4],
+    [-2, -4, 2.9],
+    [6, -3, 1.9],
+  ];
+  return (
+    <group position={[x, y, z]}>
+      {/* temple gate */}
+      <mesh position={[-1.6, 2.4, 6]} castShadow material={LM.stone}>
+        <boxGeometry args={[1.1, 4.8, 1.1]} />
+      </mesh>
+      <mesh position={[1.6, 2.4, 6]} castShadow material={LM.stone}>
+        <boxGeometry args={[1.1, 4.8, 1.1]} />
+      </mesh>
+      <mesh position={[0, 5.1, 6]} castShadow material={LM.stoneDark}>
+        <boxGeometry args={[4.6, 0.8, 1.3]} />
+      </mesh>
+      {/* stairs */}
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, 0.18 + i * 0.34, 9 - i * 0.9]} castShadow material={LM.stone}>
+          <boxGeometry args={[5.4 - i * 0.5, 0.36, 1.0]} />
+        </mesh>
+      ))}
+      {/* broken columns */}
+      {cols.map(([cx, cz, h], i) => (
+        <group key={i} position={[cx, 0, cz]}>
+          <mesh position={[0, h / 2 + 0.2, 0]} castShadow material={LM.stone}>
+            <cylinderGeometry args={[0.45, 0.52, h, 12]} />
+          </mesh>
+          <mesh position={[0, 0.1, 0]} material={LM.stoneDark}>
+            <boxGeometry args={[1.25, 0.4, 1.25]} />
+          </mesh>
+          {i % 2 === 0 && (
+            <mesh position={[0, h + 0.35, 0]} rotation={[0.12, 0.3, 0.08]} material={LM.stoneDark}>
+              <boxGeometry args={[1.1, 0.5, 1.1]} />
+            </mesh>
+          )}
+        </group>
+      ))}
+      {/* fallen lintel */}
+      <mesh position={[2.2, 0.35, -1.5]} rotation={[0, 0.5, 0.06]} castShadow material={LM.stone}>
+        <boxGeometry args={[3.4, 0.6, 0.9]} />
+      </mesh>
+    </group>
+  );
+}
+
+function MysticArch() {
+  const { x, z } = PARADISE_LANDMARKS.mysticArch;
+  const y = heightAt(x, z);
+  return (
+    <group position={[x, y, z]}>
+      <mesh position={[-2.4, 2.3, 0]} castShadow material={LM.stone}>
+        <boxGeometry args={[1.3, 4.6, 1.3]} />
+      </mesh>
+      <mesh position={[2.4, 2.3, 0]} castShadow material={LM.stone}>
+        <boxGeometry args={[1.3, 4.6, 1.3]} />
+      </mesh>
+      <mesh position={[0, 4.6, 0]} castShadow material={LM.stoneDark}>
+        <torusGeometry args={[2.4, 0.5, 8, 18, Math.PI]} />
+      </mesh>
+      {/* glowing portal */}
+      <mesh position={[0, 2.4, 0]}>
+        <circleGeometry args={[2.05, 28]} />
+        <primitive object={LM.portal} attach="material" />
+      </mesh>
+      <pointLight position={[0, 2.6, 1.5]} color="#c026d3" intensity={30} distance={22} />
+      {/* runestones */}
+      <mesh position={[-4.4, 0.5, 1.6]} rotation={[0, 0.5, 0]} material={LM.stoneDark}>
+        <boxGeometry args={[0.9, 1.6, 0.5]} />
+      </mesh>
+      <mesh position={[4.2, 0.4, 1.8]} rotation={[0, -0.4, 0]} material={LM.stoneDark}>
+        <boxGeometry args={[0.8, 1.3, 0.5]} />
+      </mesh>
+    </group>
+  );
+}
+
+function BeachPier() {
+  const { z, x, x2 } = PARADISE_LANDMARKS.pier;
+  const segments: { x: number; y: number }[] = [];
+  for (let sx = x; sx <= x2; sx += 3) {
+    const h = heightAt(sx, z);
+    segments.push({ x: sx, y: Math.max(h, WATER_LEVEL) + 0.55 });
+  }
+  return (
+    <group>
+      {segments.map((seg, i) => (
+        <group key={i} position={[seg.x, 0, z]}>
+          <mesh position={[0, seg.y, 0]} castShadow material={LM.wood}>
+            <boxGeometry args={[3.0, 0.2, 3.2]} />
+          </mesh>
+          {[-1.2, 1.2].map((dz) => (
+            <mesh key={dz} position={[-0.9, seg.y / 2 - 0.1, dz]}>
+              <cylinderGeometry args={[0.16, 0.18, Math.max(seg.y, 0.4), 8]} />
+              <primitive object={LM.wood} attach="material" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* boats moored along the pier */}
+      {[
+        { x: x + 8, z: z + 4.2, rot: 0.3 },
+        { x: x + 20, z: z - 4.4, rot: -0.25 },
+      ].map((b, i) => (
+        <group key={i} position={[b.x, WATER_LEVEL + 0.18, b.z]} rotation={[0, b.rot, 0]}>
+          <mesh scale={[2.6, 0.7, 1.1]} castShadow material={LM.roof2}>
+            <sphereGeometry args={[1, 10, 8]} />
+          </mesh>
+          <mesh position={[0, 1.1, 0]} material={LM.wood}>
+            <cylinderGeometry args={[0.07, 0.09, 2.2, 6]} />
+          </mesh>
+          <mesh position={[0.5, 1.4, 0]} rotation={[0, 0, -0.25]} material={LM.sail}>
+            <boxGeometry args={[0.06, 1.6, 1.2]} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Landmarks() {
+  return (
+    <group>
+      {PARADISE_LANDMARKS.houses.map((h, i) => (
+        <House key={i} {...h} />
+      ))}
+      <Lighthouse />
+      <AncientRuins />
+      <MysticArch />
+      <BeachPier />
+    </group>
+  );
+}
+
 export default function ParadiseIsland() {
   return (
     <>
@@ -299,6 +538,7 @@ export default function ParadiseIsland() {
       <TreeInstances />
       <RockInstances />
       <InteractableObjects />
+      <Landmarks />
     </>
   );
 }

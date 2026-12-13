@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Preview/proxy origins (dev only, harmless in prod)
-  allowedDevOrigins: ["https://3000-its1hbi234r4fxen4qgup.e2b.app"],
+  // Preview/proxy origins (dev only, harmless in prod).
+  // NOTE: Next matches bare hostnames (not full URLs) — see block-cross-site.js.
+  allowedDevOrigins: ["*.e2b.app"],
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
 };

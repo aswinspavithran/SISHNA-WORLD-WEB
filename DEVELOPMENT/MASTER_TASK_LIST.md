@@ -105,3 +105,23 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 - API: <Avatar3D /> unchanged; new optional props avatarOverride + gesture (for companion/NPC reuse in TASK-010/008)
 - NEXT: visual QA from front/side/back (user eyes on dev server), NPC/companion instances with per-character configs, sitting/holding poses when contexts land (mansion/college stages)
 - Acceptance test (user): walk/run/turn/idle in game; face/hands/fingers/clothing visible; human silhouette, not primitive shapes; performance OK on laptop + mobile
+
+## TASK-024 — Paradise Island: 9 canonical locations (per reference map)
+- Assigned AI: LM Arena
+- Status: IN PROGRESS (spec committed; landmarks partial)
+- Reference: DEVELOPMENT/references/Sishna World_ Paradise Island Map.png (layout source of truth)
+- Scope: Island Village, Mystic Forest, Golden Beach, Paradise Lake, Waterfall Valley, Ancient Ruins, Crystal Peak, Sky Islands, Lighthouse Point — connected terrain, collision, interactions, per WORLD_BIBLE table
+- Next: terrain zones + landmark geometry per location, then interaction/collision verification pass
+
+## TASK-025 — Base characters per reference sheet (Sishna & Aswin)
+- Assigned AI: LM Arena
+- Status: IN PROGRESS
+- Reference: DEVELOPMENT/references/Sishna and Aswin Character Sheets.png
+- DONE: identity presets (lib/game/wardrobe.ts), AvatarConfig extended (pantsColor/hairStyle/dress/backpack/skinTone), Avatar3D renders ponytail/long/curly hair, kurta/saree/gown dresses, backpack, per-profile default saves
+- Next: visual QA vs sheet, stubble shading for Aswin, expression states (smile/laugh) on the rig
+
+## TASK-026 — Modular clothing / wardrobe system
+- Assigned AI: LM Arena
+- Status: IN PROGRESS (foundation)
+- DONE: lib/game/wardrobe.ts (categories: identity, casual, traditional incl. sarees/Kasavu, western, special), AvatarPanel wardrobe tabs applying item patches to draft avatar, dress overlay meshes on base rig
+- Next: saree drape variants + pallu animation, accessories (earrings/bangles), preview rotate/zoom, favourites, full item catalogue

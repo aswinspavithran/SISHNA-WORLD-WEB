@@ -11,6 +11,7 @@ import { useState as useReactState, useEffect as useReactEffect } from "react";
 import AvatarPicker from "@/components/intro/AvatarPicker";
 import { persistAvatar } from "@/stores/profileStore";
 import GameButton from "@/components/ui/GameButton";
+import { WARDROBE, WARDROBE_CATEGORIES, type WardrobeCategory } from "@/lib/game/wardrobe";
 
 export function PanelShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -164,10 +165,58 @@ export function AvatarPanel() {
   const patch = useGame((s) => s.patch);
   const toast = useUi((s) => s.toast);
   const [draft, setDraft] = useState(avatar);
+  const [cat, setCat] = useState<WardrobeCategory>("identity");
+  const items = WARDROBE.filter((w) => w.category === cat);
   return (
     <PanelShell title="Avatar Studio">
       <div className="flex flex-col items-center gap-4">
         <AvatarPicker value={draft} onChange={setDraft} />
+
+        {/* Wardrobe (TASK-026) — outfit-only patches, identity is never touched */}
+        <div className="w-full">
+          <div className="text-[10px] tracking-[0.3em] text-amber-200/80 uppercase font-bold text-center mb-2">
+            Wardrobe
+          </div>
+          <div className="flex flex-wrap gap-1.5 justify-center mb-2.5">
+            {WARDROBE_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setCat(c.id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                  cat === c.id
+                    ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                    : "border-white/15 bg-white/5 text-white/60 hover:bg-white/10"
+                }`}
+              >
+                {c.icon} {c.label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
+            {items.map((it) => {
+              const active = Object.entries(it.patch).every(
+                ([k, v]) => (draft as unknown as Record<string, unknown>)[k] === v,
+              );
+              return (
+                <button
+                  key={it.id}
+                  onClick={() => setDraft({ ...draft, ...it.patch })}
+                  className={`text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
+                    active
+                      ? "border-amber-400/80 bg-amber-400/15 text-amber-100"
+                      : "border-white/12 bg-white/5 text-white/70 hover:bg-white/10"
+                  }`}
+                >
+                  {it.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[10px] text-white/40 mt-1.5 text-center">
+            Clothing changes the outfit only — face &amp; body stay you ✦
+          </p>
+        </div>
+
         <GameButton
           variant="primary"
           onClick={() => {

@@ -1,3 +1,5 @@
+import { identityForSave } from "@/lib/game/wardrobe";
+
 export interface Vec3 { x: number; y: number; z: number }
 
 export interface AvatarConfig {
@@ -5,6 +7,12 @@ export interface AvatarConfig {
   hairColor: string;
   outfitColor: string;
   accessory: "none" | "bow" | "cap" | "glasses";
+  // ── session 5: reference identity + modular clothing (optional — old saves stay valid) ──
+  pantsColor?: string;
+  hairStyle?: "short" | "long" | "ponytail" | "curly";
+  dress?: "none" | "kurta" | "saree" | "gown";
+  backpack?: boolean;
+  skinTone?: string;
 }
 
 export interface SaveData {
@@ -31,7 +39,9 @@ export interface SaveData {
 
 export const SAVE_VERSION = 1;
 
-export function defaultSave(): SaveData {
+export function defaultSave(saveId = ""): SaveData {
+  // Per-profile identity (reference sheet) — falls back to the classic default.
+  const identity = identityForSave(saveId);
   return {
     version: SAVE_VERSION,
     world: "paradise_island",
@@ -45,7 +55,8 @@ export function defaultSave(): SaveData {
     discoveredLocations: [],
     collectibles: [],
     completedMainTasks: [],
-    avatar: { style: "sunny", hairColor: "#3b2314", outfitColor: "#8b5cf6", accessory: "bow" },
+    avatar:
+      identity ?? { style: "sunny", hairColor: "#3b2314", outfitColor: "#8b5cf6", accessory: "bow" },
     miniGameScores: {},
     achievements: [],
     companionPrefs: { sahishna: false, aswinOutside: false },

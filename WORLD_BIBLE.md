@@ -36,3 +36,24 @@ Normal Birthday Adventure (separate): invitation → 7 stars → Secret Birthday
 ## D. Interaction rules
 Proximity prompts (E / tap). Family NEVER outside mansion. Sahishna outside ONLY by choice.
 Aswin NEVER outside special world unless exit-choice YES. Collision required for solids.
+
+
+## PARADISE ISLAND — canonical map (session 5, mandatory reference)
+
+Reference: `DEVELOPMENT/references/Sishna World_ Paradise Island Map.png`.
+Compass: N = top. Island is ringed by ocean; continuous navigable paths link every location.
+
+| Location | Map position | Signature elements |
+|---|---|---|
+| Island Village | SW | terracotta-roof tropical houses, market stalls, walking paths, NPC villagers |
+| Mystic Forest | W | giant glowing magenta tree, stone arch portal, glowing flowers/mushrooms, puzzle spots |
+| Waterfall Valley | NW | mountain waterfalls into pools, rocky cliffs, cave behind the falls |
+| Crystal Peak | N center | snowy peak, blue crystal formations, halo glow, climbing routes, mountain caves |
+| Paradise Lake | Center | lake with gazebo pavilion island, wooden bridges, boats, reflections |
+| Ancient Ruins | Center-S | stone stairs, broken pillars, overgrown temple gate, secret chamber |
+| Golden Beach | E | sandy beach, pier, boats, umbrellas, beach restaurant |
+| Sky Islands | NE (floating) | floating islands, pink trees, pagoda, suspended bridges, jump platforms |
+| Lighthouse Point | SE | red-white striped lighthouse on a rocky islet, pier, coastal cliffs |
+
+Visual direction: saturated tropical palette (turquoise sea `#35c5d8`, sand `#e8d49b`, lush greens), red-terracotta roofs; magical accents — magenta glow west (Mystic Forest), crystal blue north (Crystal Peak), pink northeast (Sky Islands).
+Every location must be real explorable 3D geometry (terrain, buildings, vegetation, water, paths, collision, interactions) — **never a flat image background**.
