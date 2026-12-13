@@ -1,12 +1,74 @@
-# SISHNA WORLD — Master Task List
+# SISHNA WORLD — MASTER TASK LIST
+Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtasks | Deps | Tests | Bugs | Commit | Next.
 
-## GitHub Connection Test
+## TASK-001 — Stage 1: Project scaffold + docs foundation
+- Assigned AI: LM Arena (session 2026-12-13)
+- Branch: develop
+- Status: IN PROGRESS
+- Required files: package.json, tsconfig, next config, tailwind, app shell, bibles, dev docs
+- Created: (pending) Modified: (pending)
+- Completed subtasks: [x] repo inspected [x] branch develop created [x] GAME/CHARACTER/WORLD/ASSET/GAMEPLAY/TECHNICAL docs [x] DEVELOPMENT_RULES
+- Pending subtasks: scaffold config, build verification, push
+- Dependencies: none
+- Testing: npm run build pending
+- Known bugs: none
+- Latest commit: (pending)
+- Next action: scaffold Next.js app config and verify build
 
-- Repository creation: DONE
-- Branch creation: DONE
-- File creation: DONE
-- Initial commit: DONE
-- Initial push: DONE
-- File reading: DONE
-- File editing: DONE
-- Final push: PENDING
+## TASK-002 — Stage 2: Two-profile auth + sessions + dev authorization
+- Status: PENDING (depends TASK-001)
+- Required: app/api/auth/*, lib/auth/*, components/profile/*, rate limiting, signed httpOnly cookies, /api/dev gate
+
+## TASK-003 — Stage 3: Intro, loading screen, avatar selection, main menu shell
+- Status: PENDING (depends TASK-001, TASK-002)
+
+## TASK-004 — Stage 4: Player controller, camera, collision, Paradise Island
+- Status: PENDING (depends TASK-001)
+
+## TASK-005 — Stage 5: IndexedDB save system, autosave, import/export, Continue Adventure
+- Status: PENDING (depends TASK-002)
+
+## TASK-006 — Stage 6: World map + remaining 7 regions
+- Status: PENDING (depends TASK-004)
+
+## TASK-007 — Stage 7: Arcade 24 games
+- Status: PENDING (depends TASK-003)
+
+## TASK-008 — Stage 8: Jyothi Engineering College + time scenarios + NPCs + 24 college games
+- Status: PENDING (depends TASK-006)
+
+## TASK-009 — Stage 9: GEC / Huggamug / Rapid Tech + story unlock system
+- Status: PENDING (depends TASK-008)
+
+## TASK-010 — Stage 10: Aswin companion AI + scooter + exit choice
+- Status: PENDING (depends TASK-009)
+
+## TASK-011 — Stage 11: Mansion + family + pets + avatar studio
+- Status: PENDING (depends TASK-004)
+
+## TASK-012 — Stage 12: Missions, rewards, collectibles, achievements, Random Fun Center
+- Status: PENDING (depends TASK-003)
+
+## TASK-013 — Stage 13: Birthday Adventure (7 stars, treasure room)
+- Status: PENDING (depends TASK-006)
+
+## TASK-014 — Stage 14: Aswin's Special Surprise (8 phases, candle mic/touch, cake cutting)
+- Status: PENDING (depends TASK-010, TASK-013)
+
+## TASK-015 — Stage 15: Developer panel tabs + save management + debug
+- Status: PENDING (depends TASK-002, TASK-005)
+
+## TASK-016 — Stage 16: Audio system + settings panel
+- Status: PENDING (depends TASK-003)
+
+## TASK-017 — Stage 17: Performance presets, mobile optimization, error boundaries
+- Status: PENDING (depends TASK-004)
+
+## TASK-018 — Stage 18: QA — acceptance tests 1–10, mobile/desktop matrix
+- Status: PENDING (depends all)
+
+## TASK-019 — Stage 19: Production build + Vercel deployment
+- Status: PENDING (depends TASK-018)
+
+## TASK-020 — Stage 20: ECE faculty NPC system at GEC (8 faculty + Lalu Sir ROS Lab + schedules)
+- Status: PENDING (depends TASK-009)
