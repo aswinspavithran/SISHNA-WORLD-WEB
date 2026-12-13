@@ -2,12 +2,8 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PROFILE_LIST, type ProfileDef } from "@/lib/auth/profiles";
-import { useProfile, type ActiveProfile } from "@/stores/profileStore";
-import { useUi } from "@/stores/uiStore";
-import { useGame } from "@/stores/gameStore";
-import { loadSave } from "@/lib/save/db";
-import { startAutosave } from "@/lib/save/autosave";
-import { useSettings } from "@/stores/settingsStore";
+import { type ActiveProfile } from "@/stores/profileStore";
+import { enterProfile } from "@/lib/sessionFlow";
 
 export default function ProfileSelect() {
   const [selected, setSelected] = useState<ProfileDef | null>(null);
@@ -15,10 +11,6 @@ export default function ProfileSelect() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const setProfile = useProfile((s) => s.setProfile);
-  const setDevAuthorized = useProfile((s) => s.setDevAuthorized);
-  const hydrate = useGame((s) => s.hydrate);
-  const setView = useUi((s) => s.setView);
   const shakeRef = useRef(0);
 
   useEffect(() => { setPin(""); setError(null); }, [selected]);
@@ -47,18 +39,7 @@ export default function ProfileSelect() {
         displayName: selected.displayName,
         role: selected.role,
       };
-      setProfile(p);
-      if (p.role === "developer") {
-        try {
-          const v = await fetch("/api/dev/verify");
-          const vd = (await v.json()) as { ok: boolean };
-          setDevAuthorized(vd.ok === true);
-        } catch { setDevAuthorized(false); }
-      } else setDevAuthorized(false);
-      const save = await loadSave(p.saveId);
-      hydrate(save);
-      startAutosave(p.saveId);
-      setView(useSettings.getState().skipIntro ? "world" : "loading");
+      await enterProfile(p);
     } catch {
       setError("Network error. Try again.");
     } finally {

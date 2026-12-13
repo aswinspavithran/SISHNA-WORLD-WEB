@@ -6,6 +6,8 @@ import { useSettings } from "@/stores/settingsStore";
 import { useUi } from "@/stores/uiStore";
 import { saveNow } from "@/lib/save/autosave";
 import { exportSave as exp, importSave } from "@/lib/save/db";
+import { subscribeCloud, type CloudStatus } from "@/lib/cloud/sync";
+import { useState as useReactState, useEffect as useReactEffect } from "react";
 import AvatarPicker from "@/components/intro/AvatarPicker";
 import { persistAvatar } from "@/stores/profileStore";
 
@@ -92,6 +94,14 @@ export function SettingsPanel() {
         {row("Effects volume", range(s.fxVolume, (v) => s.set("fxVolume", v), 0, 1, 0.05))}
         {row("Move sensitivity", range(s.sensitivity, (v) => s.set("sensitivity", v), 0.3, 2, 0.1))}
         {row("Camera sensitivity", range(s.cameraSensitivity, (v) => s.set("cameraSensitivity", v), 0.3, 2, 0.1))}
+        {row("Cloud backup (Firebase)", (
+          <span className="flex items-center gap-2">
+            <CloudStatusPill />
+            <input type="checkbox" checked={s.cloudBackup}
+              onChange={(e) => s.set("cloudBackup", e.target.checked)}
+              className="w-5 h-5 accent-amber-400" />
+          </span>
+        ))}
         {row("Skip intro on login", (
           <input type="checkbox" checked={s.skipIntro} onChange={(e) => s.set("skipIntro", e.target.checked)} className="w-5 h-5 accent-amber-400" />
         ))}
@@ -168,5 +178,34 @@ export function AvatarPanel() {
         </button>
       </div>
     </PanelShell>
+  );
+}
+
+
+const CLOUD_LABEL: Record<CloudStatus, string> = {
+  checking: "checking…",
+  ready: "synced ✓",
+  "auth-needed": "enable Anonymous auth",
+  offline: "offline — local only",
+  error: "error",
+  disabled: "off",
+};
+
+function CloudStatusPill() {
+  const [st, setSt] = useReactState<{ status: CloudStatus; detail: string; lastSyncAt: number | null }>({
+    status: "checking",
+    detail: "",
+    lastSyncAt: null,
+  });
+  useReactEffect(() => subscribeCloud((s) => setSt({ ...s })), []);
+  const color =
+    st.status === "ready" ? "text-emerald-300" :
+    st.status === "auth-needed" ? "text-amber-300" :
+    st.status === "checking" ? "text-white/60" : "text-white/50";
+  return (
+    <span className={`text-[10px] font-mono ${color}`} title={st.detail}>
+      {CLOUD_LABEL[st.status]}
+      {st.status === "ready" && st.lastSyncAt ? ` ${Math.max(0, Math.round((Date.now() - st.lastSyncAt) / 1000))}s` : ""}
+    </span>
   );
 }

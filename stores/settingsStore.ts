@@ -12,6 +12,7 @@ export interface Settings {
   cameraSensitivity: number;
   skipIntro: boolean;
   performanceMode: boolean;
+  cloudBackup: boolean;
 }
 
 const LS_KEY = "sishna_world_settings_v1";
@@ -25,6 +26,7 @@ const defaults: Settings = {
   cameraSensitivity: 1,
   skipIntro: false,
   performanceMode: false,
+  cloudBackup: true,
 };
 
 function load(): Settings {

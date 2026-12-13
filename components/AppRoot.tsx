@@ -2,10 +2,8 @@
 import { useEffect, useRef } from "react";
 import { useProfile, type ActiveProfile } from "@/stores/profileStore";
 import { useUi } from "@/stores/uiStore";
-import { useGame } from "@/stores/gameStore";
 import { useSettings, initQuality } from "@/stores/settingsStore";
-import { loadSave } from "@/lib/save/db";
-import { startAutosave, stopAutosave } from "@/lib/save/autosave";
+import { enterProfile } from "@/lib/sessionFlow";
 import ProfileSelect from "@/components/profile/ProfileSelect";
 import LoadingScreen from "@/components/intro/LoadingScreen";
 import IntroSequence from "@/components/intro/IntroSequence";
@@ -15,9 +13,6 @@ import { PROFILE_LIST } from "@/lib/auth/profiles";
 export default function AppRoot() {
   const view = useUi((s) => s.view);
   const setView = useUi((s) => s.setView);
-  const setProfile = useProfile((s) => s.setProfile);
-  const setDevAuthorized = useProfile((s) => s.setDevAuthorized);
-  const hydrate = useGame((s) => s.hydrate);
   const booted = useRef(false);
 
   // Boot: restore session (server-signed cookie) or show profile selection
@@ -35,32 +30,19 @@ export default function AppRoot() {
           setView("profile");
           return;
         }
+        const def = PROFILE_LIST.find((x) => x.key === data.profile!.key)!;
         const p: ActiveProfile = {
           key: data.profile.key,
           saveId: data.profile.saveId,
-          displayName: PROFILE_LIST.find((x) => x.key === data.profile!.key)!.displayName,
+          displayName: def.displayName,
           role: data.profile.role,
         };
-        setProfile(p);
-        if (p.role === "developer") {
-          // Server-side verification — never trust the cookie alone for dev powers
-          try {
-            const v = await fetch("/api/dev/verify");
-            const vd = (await v.json()) as { ok: boolean };
-            setDevAuthorized(vd.ok === true);
-          } catch { setDevAuthorized(false); }
-        }
-        const save = await loadSave(p.saveId);
-        hydrate(save);
-        startAutosave(p.saveId);
-        const skip = useSettings.getState().skipIntro;
-        setView(skip ? "world" : "loading");
+        await enterProfile(p);
       } catch {
         setView("profile");
       }
     })();
-    return () => stopAutosave();
-  }, [setView, setProfile, setDevAuthorized, hydrate]);
+  }, [setView]);
 
   if (view === "profile") return <ProfileSelect />;
   if (view === "loading") return <LoadingScreen />;
