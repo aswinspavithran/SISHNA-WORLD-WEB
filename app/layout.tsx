@@ -1,4 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource/quicksand/400.css";
+import "@fontsource/quicksand/500.css";
+import "@fontsource/quicksand/600.css";
+import "@fontsource/quicksand/700.css";
+import "@fontsource/cinzel-decorative/700.css";
+import "@fontsource/cinzel-decorative/900.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
