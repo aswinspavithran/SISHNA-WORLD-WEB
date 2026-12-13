@@ -30,3 +30,11 @@ lazy region loading, object pooling for particles, target 30 FPS mobile / 60 FPS
   Lightformers, zero network), @react-three/postprocessing Bloom + Vignette (MEDIUM+)
 - Neon City: setback tower stacks, facade emissive textures, sidewalk plinths, road dashes,
   rooftop antennas; Carnival: fabric stripes, ferris rim bulbs, textured ground
+
+
+## Visual asset pipeline (session 4, TASK-022)
+
+Full system, naming convention, folder map, asset table and regeneration prompts live in **DEVELOPMENT/ASSET_MANIFEST.md**. Rules:
+- All full-screen art = AI-generated WebP under public/assets/ (never CSS-only scenes for menus/loading; never a static image standing in for an explorable 3D world).
+- All command buttons = components/ui/GameButton.tsx (plate art as background-image, live HTML label, hover/pressed/disabled/focus-visible/touch states). Never flatten a screenshot into UI.
+- Every new asset is added to ASSET_MANIFEST.md in the same commit. Regenerate with the stored prompt + the design-system prefix for consistency.

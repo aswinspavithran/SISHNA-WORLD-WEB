@@ -35,3 +35,8 @@ Students: varied casual Indian college wear. Never identical outfits.
 - Distinct models/outfits/proportions/animations per character; consistent identity across scenes.
 - Structured local dialogue trees with contextual variation. No external AI.
 - NPCs follow schedules; never all standing in one place.
+
+
+## Character realism standard (session 4, TASK-023)
+
+Characters are built as detailed procedural humans in components/game/player/Avatar3D.tsx — shaped head with facial features (eyes with irises + blinking lids, brows, nose, lips, ears), layered hair, articulated hands with individual fingers, clothing (tee with collar, sleeves, jeans, sneakers), on a hierarchical joint rig driven by a damped pose system (idle breathing, walk, run, turn lean, jump tuck, wave/talk/celebrate gestures, look-around, pupil tracking). Primitive capsule/sphere-only bodies are prohibited for any human character. Companion/NPC instances reuse the same rig via `avatarOverride` + `gesture` props (TASK-010 companion, TASK-008 college NPCs). External rigged GLB/GLTF models may be adopted later for extra fidelity; flat 2D images are never acceptable as in-world characters. Sishna and Aswin keep one consistent fictional design everywhere (outfitColor/hairColor/accessory from the avatar save).
