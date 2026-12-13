@@ -4,29 +4,29 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 ## TASK-001 — Stage 1: Project scaffold + docs foundation
 - Assigned AI: LM Arena (session 2026-12-13)
 - Branch: develop
-- Status: IN PROGRESS
+- Status: DONE
 - Required files: package.json, tsconfig, next config, tailwind, app shell, bibles, dev docs
 - Created: (pending) Modified: (pending)
 - Completed subtasks: [x] repo inspected [x] branch develop created [x] GAME/CHARACTER/WORLD/ASSET/GAMEPLAY/TECHNICAL docs [x] DEVELOPMENT_RULES
-- Pending subtasks: scaffold config, build verification, push
+- Completed subtasks (cont): [x] Next.js 15 + R3F 9 + Tailwind 4 scaffold [x] npm run build passes [x] pushed
 - Dependencies: none
-- Testing: npm run build pending
+- Testing: npm run build PASSED (4 routes, 0 errors)
 - Known bugs: none
-- Latest commit: (pending)
-- Next action: scaffold Next.js app config and verify build
+- Latest commit: f47fca7
+- Next action: none (complete)
 
 ## TASK-002 — Stage 2: Two-profile auth + sessions + dev authorization
-- Status: PENDING (depends TASK-001)
+- Status: DONE (2a28c53) — server PIN verify, HMAC sessions, 5-fail lockout, /api/dev gate, PIN pad UI
 - Required: app/api/auth/*, lib/auth/*, components/profile/*, rate limiting, signed httpOnly cookies, /api/dev gate
 
 ## TASK-003 — Stage 3: Intro, loading screen, avatar selection, main menu shell
-- Status: PENDING (depends TASK-001, TASK-002)
+- Status: DONE (85b580a) — loading progress, cinematic intro, avatar picker, 11-item nav shell
 
 ## TASK-004 — Stage 4: Player controller, camera, collision, Paradise Island
-- Status: PENDING (depends TASK-001)
+- Status: DONE (f47fca7) — WASD+joystick, jump/sprint, orbit camera, circle colliders, terrain, water, instanced vegetation, 3 chests + sign + portal interactables
 
 ## TASK-005 — Stage 5: IndexedDB save system, autosave, import/export, Continue Adventure
-- Status: PENDING (depends TASK-002)
+- Status: DONE for local (9dcf8e1) — per-profile DB namespaces, 12s autosave, export/import, session resume. Cloud Firestore sync pending (needs Firebase env, see TASK-019)
 
 ## TASK-006 — Stage 6: World map + remaining 7 regions
 - Status: PENDING (depends TASK-004)
