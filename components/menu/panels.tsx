@@ -56,8 +56,9 @@ export function HomePanel() {
           <div className="rounded-2xl bg-white/5 p-3 text-center"><div className="text-2xl">🏆</div><div className="font-bold">0</div><div className="text-[10px] text-white/50">Achievements</div></div>
         </div>
         <p className="text-white/75">
-          You&apos;re on <b>Paradise Island</b> — the first of eight regions. Find the three glowing
-          treasure chests, read the welcome sign, and peek at the shimmering invitation.
+          <b>Four regions are open</b> — Paradise Island, Dream Carnival, Neon City and Mystery
+          Forest. Open the <b>World Map</b> to travel, and hunt the glowing treasure chests in
+          every region.
         </p>
         <p className="text-white/60 text-xs">
           Progress auto-saves to this profile&apos;s private save file every few seconds.

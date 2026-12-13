@@ -19,7 +19,7 @@ export const REGIONS: RegionDef[] = [
   { id: "paradise_island", name: "Paradise Island", tagline: "Tropical beaches, waterfalls & hidden caves", status: "playable", task: "TASK-004", spawn: { x: 0, z: 8 } },
   { id: "dream_carnival", name: "Dream Carnival", tagline: "Ferris wheel, carousel & bumper cars", status: "playable", task: "TASK-006", spawn: { x: 0, z: 42 } },
   { id: "neon_city", name: "Neon City", tagline: "Skyscrapers, glowing streets & rooftop parkour", status: "playable", task: "TASK-006", spawn: { x: 0, z: 35 } },
-  { id: "mystery_forest", name: "Mystery Forest", tagline: "Enchanted trees, ruins & puzzle chambers", status: "planned", task: "TASK-006", spawn: { x: 0, z: 0 } },
+  { id: "mystery_forest", name: "Mystery Forest", tagline: "Enchanted trees, ruins & puzzle chambers", status: "playable", task: "TASK-006", spawn: { x: 0, z: 14 } },
   { id: "snow_adventure", name: "Snow Adventure", tagline: "Ski, snowboard & sled down the peaks", status: "planned", task: "TASK-006", spawn: { x: 0, z: 0 } },
   { id: "ocean_world", name: "Ocean World", tagline: "Underwater cities & coral reefs", status: "planned", task: "TASK-006", spawn: { x: 0, z: 0 } },
   { id: "galaxy_zone", name: "Galaxy Zone", tagline: "Space stations & zero-gravity missions", status: "planned", task: "TASK-006", spawn: { x: 0, z: 0 } },
@@ -72,6 +72,19 @@ const CARNIVAL_INTERACTS: Interactable[] = [
   { id: "chest_ferris_token", kind: "chest", label: "Open the ferris wheel treasure", x: 16, y: 0, z: -18, reward: 50, collectible: "ferris_golden_token" },
 ];
 
+const FOREST_OBSTACLES: { x: number; z: number; r: number }[] = [
+  { x: 34, z: 6, r: 7.4 },      // pond
+  { x: 26.5, z: -24.5, r: 2.2 }, // secret door pillars
+  { x: 0, z: -38, r: 9.6 },      // puzzle chamber edge (outer ring kept out)
+  { x: 30, z: -22, r: 2.2 },
+];
+
+const FOREST_INTERACTS: Interactable[] = [
+  { id: "sign_forest", kind: "sign", label: "Read the mossy sign", x: 0, y: 0, z: 10 },
+  { id: "chest_moonlit_acorn", kind: "chest", label: "Open the ruins treasure", x: -24, y: 0, z: -10, reward: 45, collectible: "moonlit_acorn" },
+  { id: "chest_rune_stone", kind: "chest", label: "Open the secret door treasure", x: 31, y: 0, z: -31, reward: 55, collectible: "rune_stone" },
+];
+
 const NEON_INTERACTS: Interactable[] = [
   { id: "sign_neon", kind: "sign", label: "Read the neon billboard", x: 0, y: 0, z: 31 },
   { id: "chest_neon_crystal", kind: "chest", label: "Open the street treasure", x: 8, y: 0, z: 24, reward: 45, collectible: "neon_crystal" },
@@ -80,6 +93,22 @@ const NEON_INTERACTS: Interactable[] = [
 
 export function regionObstacles(world: string): Obstacle[] {
   if (world === "dream_carnival") return CARNIVAL_CIRCLES.map((c) => ({ kind: "circle" as const, ...c }));
+  if (world === "mystery_forest") {
+    const treeCircles = FOREST_OBSTACLES.map((c) => ({ kind: "circle" as const, ...c }));
+    // enchanted tree trunks from the same deterministic seed as the renderer
+    let s = 5150;
+    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+    for (let i = 0; i < 22; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 14 + rnd() * 46;
+      treeCircles.push({ kind: "circle" as const, x: Math.cos(a) * r, z: Math.sin(a) * r, r: 0.85 });
+    }
+    // ruins columns (same layout as renderer)
+    const cols = [[0, 0], [5, 1], [10, 2], [2, 6], [7, 7], [12, 8]];
+    for (const [cx, cz] of cols)
+      treeCircles.push({ kind: "circle" as const, x: -30 + cx, z: -18 + cz, r: 1.15 });
+    return treeCircles;
+  }
   if (world === "neon_city")
     return NEON_BUILDINGS.map((b) => ({
       kind: "box" as const,
@@ -94,6 +123,7 @@ export function regionObstacles(world: string): Obstacle[] {
 
 export function regionInteractables(world: string): Interactable[] {
   if (world === "dream_carnival") return CARNIVAL_INTERACTS;
+  if (world === "mystery_forest") return FOREST_INTERACTS;
   if (world === "neon_city") return NEON_INTERACTS;
   return islandInteractables();
 }

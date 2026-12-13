@@ -29,7 +29,7 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 - Status: DONE for local (9dcf8e1) — per-profile DB namespaces, 12s autosave, export/import, session resume. Cloud Firestore sync pending (needs Firebase env, see TASK-019)
 
 ## TASK-006 — Stage 6: World map + remaining 7 regions
-- Status: IN PROGRESS (5b3ada8) — DONE: region registry, world-map fast travel panel, region-aware physics/ground/obstacles, Dream Carnival (ferris wheel, carousel, bumper cars, stalls, balloons), Neon City (blocks, neon strips, signs, hover cars, grid streets). PENDING: Mystery Forest, Snow Adventure, Ocean World, Galaxy Zone, mansion (planned)
+- Status: IN PROGRESS (5b3ada8) — DONE: region registry, world-map fast travel panel, region-aware physics/ground/obstacles, Dream Carnival (ferris wheel, carousel, bumper cars, stalls, balloons), Neon City (blocks, neon strips, signs, hover cars, grid streets). DONE also: Mystery Forest (enchanted trees w/ rune rings, glowing mushroom instances, ruins, sealed secret door, puzzle chamber, glowing pond + waterfall, fireflies, 2 chests). PENDING: Snow Adventure, Ocean World, Galaxy Zone, mansion (planned)
 
 ## TASK-007 — Stage 7: Arcade 24 games
 - Status: PENDING (depends TASK-003)
