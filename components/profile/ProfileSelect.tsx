@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PROFILE_LIST, type ProfileDef } from "@/lib/auth/profiles";
 import { type ActiveProfile } from "@/stores/profileStore";
 import { enterProfile } from "@/lib/sessionFlow";
+import GameButton from "@/components/ui/GameButton";
 
 export default function ProfileSelect() {
   const [selected, setSelected] = useState<ProfileDef | null>(null);
@@ -67,6 +68,15 @@ export default function ProfileSelect() {
 
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden">
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: "url(/assets/backgrounds/bg_main_menu.webp)" }}
+        aria-hidden
+      />
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-[#0b0e2a]/75 via-[#0b0e2a]/45 to-[#0b0e2a]/85"
+        aria-hidden
+      />
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-violet-600/25 blur-3xl" />
       <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-400/15 blur-3xl" />
 
@@ -180,15 +190,16 @@ export default function ProfileSelect() {
             </div>
 
             {/* EXPLICIT unlock button — always available once 5 digits are in */}
-            <motion.button
-              initial={false}
-              animate={{ opacity: ready ? 1 : 0.45, scale: ready ? 1 : 0.98 }}
+            <GameButton
+              variant="gold"
+              size="lg"
+              fullWidth
               disabled={!ready}
               onClick={() => void login()}
-              className="btn-primary w-full h-14 mt-4 text-base disabled:cursor-not-allowed"
+              className="mt-4"
             >
               {busy ? "ENTERING THE WORLD…" : ready ? "UNLOCK & ENTER WORLD ✨" : "ENTER 5 DIGITS TO UNLOCK"}
-            </motion.button>
+            </GameButton>
 
             <div className="h-6 mt-3 text-center text-sm">
               {busy && <span className="text-white/60">Verifying…</span>}

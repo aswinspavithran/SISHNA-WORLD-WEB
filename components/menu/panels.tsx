@@ -10,6 +10,7 @@ import { subscribeCloud, type CloudStatus } from "@/lib/cloud/sync";
 import { useState as useReactState, useEffect as useReactEffect } from "react";
 import AvatarPicker from "@/components/intro/AvatarPicker";
 import { persistAvatar } from "@/stores/profileStore";
+import GameButton from "@/components/ui/GameButton";
 
 export function PanelShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -167,8 +168,8 @@ export function AvatarPanel() {
     <PanelShell title="Avatar Studio">
       <div className="flex flex-col items-center gap-4">
         <AvatarPicker value={draft} onChange={setDraft} />
-        <button
-          className="btn-primary px-7 py-3 text-sm"
+        <GameButton
+          variant="primary"
           onClick={() => {
             patch({ avatar: draft });
             if (profile) persistAvatar(profile.saveId, draft);
@@ -176,7 +177,7 @@ export function AvatarPanel() {
           }}
         >
           SAVE LOOK
-        </button>
+        </GameButton>
       </div>
     </PanelShell>
   );

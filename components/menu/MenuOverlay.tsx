@@ -4,6 +4,7 @@ import { useUi, type PanelId } from "@/stores/uiStore";
 import { useProfile } from "@/stores/profileStore";
 import { PanelShell, StatusPanel, HomePanel, SettingsPanel, AvatarPanel } from "./panels";
 import WorldMapPanel from "./WorldMapPanel";
+import GameButton from "@/components/ui/GameButton";
 
 const NAV: { id: PanelId; icon: string; label: string; task?: string }[] = [
   { id: "home", icon: "🏠", label: "Home" },
@@ -52,15 +53,16 @@ function NavGrid() {
       </div>
       <div className="mt-4 flex items-center justify-between text-xs text-white/55">
         <span>Single-player · Your progress auto-saves.</span>
-        <button
-          className="btn-ghost px-4 py-1.5"
+        <GameButton
+          variant="ghost"
+          size="sm"
           onClick={async () => {
             await fetch("/api/auth/logout", { method: "POST" });
             window.location.reload();
           }}
         >
           Switch profile
-        </button>
+        </GameButton>
       </div>
     </PanelShell>
   );

@@ -5,11 +5,11 @@ import { useGame } from "@/stores/gameStore";
 import { useUi } from "@/stores/uiStore";
 import { PanelShell } from "./panels";
 
-const REGION_ART: Record<string, { bg: string; icon: string }> = {
-  paradise_island: { bg: "from-sky-500/40 to-emerald-500/30", icon: "🌴" },
-  dream_carnival: { bg: "from-pink-500/40 to-amber-400/30", icon: "🎡" },
-  neon_city: { bg: "from-cyan-400/40 to-violet-600/30", icon: "🌃" },
-  mystery_forest: { bg: "from-green-700/40 to-teal-500/30", icon: "🌲" },
+const REGION_ART: Record<string, { bg: string; icon: string; img?: string }> = {
+  paradise_island: { bg: "from-sky-500/40 to-emerald-500/30", icon: "🌴", img: "/assets/worlds/thumb_paradise.webp" },
+  dream_carnival: { bg: "from-pink-500/40 to-amber-400/30", icon: "🎡", img: "/assets/worlds/thumb_carnival.webp" },
+  neon_city: { bg: "from-cyan-400/40 to-violet-600/30", icon: "🌃", img: "/assets/worlds/thumb_neon.webp" },
+  mystery_forest: { bg: "from-green-700/40 to-teal-500/30", icon: "🌲", img: "/assets/worlds/thumb_forest.webp" },
   snow_adventure: { bg: "from-blue-200/40 to-slate-400/30", icon: "⛰️" },
   ocean_world: { bg: "from-blue-600/40 to-teal-400/30", icon: "🌊" },
   galaxy_zone: { bg: "from-indigo-600/40 to-fuchsia-500/30", icon: "🪐" },
@@ -60,6 +60,14 @@ export default function WorldMapPanel({ title = "World Map" }: { title?: string 
                   : "border-white/8 opacity-60 cursor-not-allowed"}`}
             >
               <div className={`absolute inset-0 bg-gradient-to-br ${art.bg} pointer-events-none`} />
+              {art.img && (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{ backgroundImage: `url(${art.img})` }}
+                  aria-hidden
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e2a]/90 via-[#0b0e2a]/40 to-transparent pointer-events-none" />
               <div className="relative">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl">{art.icon}</span>

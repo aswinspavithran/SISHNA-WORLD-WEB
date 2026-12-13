@@ -35,7 +35,16 @@ export default function LoadingScreen() {
   }, [setView, skipIntro]);
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 px-6">
+    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 px-6 relative overflow-hidden">
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: "url(/assets/backgrounds/bg_loading.webp)" }}
+        aria-hidden
+      />
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-[#0b0e2a]/70 via-[#0b0e2a]/40 to-[#0b0e2a]/80"
+        aria-hidden
+      />
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
