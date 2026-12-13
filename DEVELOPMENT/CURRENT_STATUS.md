@@ -41,3 +41,11 @@ Until then, cloud status shows "enable Anonymous auth" and local IndexedDB saves
 - Neon City: setback towers, glowing window facades, sidewalks, lane dashes, antennas
 - Carnival: striped stalls, ferris rim bulbs, grass/sand ground textures
 - Mystery Forest: moss ground texture, organic tree crowns
+
+
+## Session 4 (2026-12-13) — Vercel live + visual asset pipeline + character realism
+
+1. **Vercel production LIVE**: https://sishna-world.vercel.app (TASK-019 DONE). Framework fixed to Next.js, PROFILE_PINS + SESSION_SECRET env vars set server-side, production deploy from develop verified end-to-end (login/session/rate-limit).
+2. **Visual asset pipeline (TASK-022, batch 1)**: 9 AI-generated WebP assets in public/assets/** per naming convention; DEVELOPMENT/ASSET_MANIFEST.md (design system + prompts); GameButton interactive component with full state support wired into login CTA, loading screen, world-map cards, avatar save.
+3. **Character realism (TASK-023)**: Avatar3D.tsx fully rebuilt as a detailed human — face (eyes/blink/iris/brows/nose/lips/ears), layered hair, hands with individual fingers, clothing (tee/collar/sneakers), hierarchical joint rig with damped animation system (idle/walk/run/jump/turn + wave/talk/celebrate gestures, look-around, pupil tracking). Awaiting visual QA.
+4. Firebase (TASK-021) still blocked on user: anonymous auth enable + rules deploy.

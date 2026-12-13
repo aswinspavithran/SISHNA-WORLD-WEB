@@ -68,7 +68,10 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 - Status: PENDING (depends all)
 
 ## TASK-019 — Stage 19: Production build + Vercel deployment
-- Status: PENDING (depends TASK-018)
+- Status: DONE (2026-12-13) — LIVE at https://sishna-world.vercel.app (production deploy dpl_GWHqTByBYcJzEG6UsfF5wKSA9tCr from develop@e77e331, build 70s, PROMOTED)
+- Fixed: Vercel project framework was "Other" (caused STATIC_BUILD_NO_OUT_DIR static-site failure) → set to Next.js; production branch was github-connection-test → production deployed from develop (user should switch Production Branch to develop in dashboard for auto-deploys)
+- Server env vars created on Vercel (encrypted): PROFILE_PINS, SESSION_SECRET
+- Verified live: homepage 200, ASWIN/SISHNA login 200, session cookie roundtrip, wrong PIN 401, rate limit active
 
 ## TASK-020 — Stage 20: ECE faculty NPC system at GEC (8 faculty + Lalu Sir ROS Lab + schedules)
 - Status: PENDING (depends TASK-009)
@@ -81,3 +84,24 @@ Central tracker. Format: Task ID | Title | Assigned AI | Status | Files | Subtas
 - BLOCKED ON USER: enable Anonymous sign-in (Firebase console → Authentication → Sign-in method → Anonymous → Enable) and deploy rules (`firebase deploy --only firestore:rules` or console paste)
 - Verified: build passes; SDK confirmed auth/admin-restricted-operation until provider enabled
 - Next: after provider enable — live sync test, then optional firebase-admin custom tokens for per-uid isolation
+
+
+## TASK-022 — AI-generated visual asset pipeline
+- Assigned AI: LM Arena
+- Status: IN PROGRESS (batch 1 done)
+- DONE batch 1: design system (palette/style/lighting tokens), naming convention, folder structure public/assets/{backgrounds,birthday,worlds,ui/buttons,ui/icons,characters,collectibles,audio}, 9 WebP assets generated (main menu bg, loading bg, birthday bg, 4 region thumbs, 2 button plates), DEVELOPMENT/ASSET_MANIFEST.md with exact prompts, GameButton component (hover/pressed/disabled/focus-visible/touch states, live text over plate art), wired: login backdrop, loading backdrop, world-map region cards, UNLOCK CTA, SAVE LOOK, switch profile
+- NEXT batch 2: remaining region thumbs, arcade/mansion/avatar-studio backgrounds, achievement art, collectible/inventory icons, decorative frames, bg_surprise, mobile variants
+- Acceptance: art-directed screens, no flattened screenshots, all buttons interactive + keyboard/touch accessible, every asset listed in manifest
+
+## TASK-023 — Critical character realism upgrade (human-like 3D avatars)
+- Assigned AI: LM Arena
+- Status: IN PROGRESS (humanoid rig v1 done, pending visual QA)
+- DONE: full rewrite of components/game/player/Avatar3D.tsx — no more capsules/spheres-only body:
+  - Head: shaped skull + jaw, ears, nose (bridge/tip/nostrils), lips (upper/lower), eyebrows, eyes with sclera/iris/pupil/highlight + tracking groups, blinking eyelids (random 2.1–5.5s), layered hair (volume, fringe, side locks, ponytail)
+  - Body: neck, t-shirt torso with collar + deltoids, arms with sleeves/elbows/wrists, hands with palms + 4 fingers × 2 phalanges + thumb each, legs with knees + jeans + sneakers (sole/toe)
+  - Rig: hierarchical joints (hips/knees/shoulders/elbows/spine/neck/head) with damped pose system
+  - Animations: idle breathing + weight sway, walk, run (lean + stride), turn lean (direction-change detection), jump tuck (vertical velocity), wave/talk/celebrate gestures (optional prop), look-around head tracking, eye pupil tracking, random blinking — all transitions damped (no teleporting)
+  - Materials shared/disposed via useMemo; castShadow on major meshes
+- API: <Avatar3D /> unchanged; new optional props avatarOverride + gesture (for companion/NPC reuse in TASK-010/008)
+- NEXT: visual QA from front/side/back (user eyes on dev server), NPC/companion instances with per-character configs, sitting/holding poses when contexts land (mansion/college stages)
+- Acceptance test (user): walk/run/turn/idle in game; face/hands/fingers/clothing visible; human silhouette, not primitive shapes; performance OK on laptop + mobile
