@@ -44,10 +44,16 @@ let authReady: Promise<User | null> | null = null;
 function ensureAuth(): Promise<User | null> {
   if (!authReady) {
     authReady = new Promise((resolve) => {
+      // Safety: never let a stalled auth network call block entering the world.
+      const guard = setTimeout(() => {
+        setState({ status: "offline", detail: "Auth service unreachable — local saves active" });
+        resolve(null);
+      }, 6000);
       let settled = false;
       const done = (u: User | null) => {
         if (settled) return;
         settled = true;
+        clearTimeout(guard);
         resolve(u);
       };
       onAuthStateChanged(

@@ -37,7 +37,8 @@ export async function enterProfile(p: ActiveProfile): Promise<void> {
 
   if (useSettings.getState().cloudBackup) {
     try {
-      const cloud = await pullSave(p.saveId, save.lastSaved || 0);
+      const timeout = new Promise<null>((r) => setTimeout(() => r(null), 4000));
+      const cloud = await Promise.race([pullSave(p.saveId, save.lastSaved || 0), timeout]);
       if (cloud) {
         save = cloud;
         await writeSave(p.saveId, save);

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PROFILE_LIST, type ProfileDef } from "@/lib/auth/profiles";
 import { type ActiveProfile } from "@/stores/profileStore";
@@ -11,26 +11,31 @@ export default function ProfileSelect() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const shakeRef = useRef(0);
 
-  useEffect(() => { setPin(""); setError(null); }, [selected]);
+  useEffect(() => {
+    setPin("");
+    setError(null);
+  }, [selected]);
 
-  async function login() {
+  async function login(pinOverride?: string) {
     if (!selected || busy) return;
+    const value = pinOverride ?? pin;
+    if (value.length !== 5) {
+      setError("Enter all 5 digits.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profileKey: selected.key, pin }),
+        body: JSON.stringify({ profileKey: selected.key, pin: value }),
       });
       const data = (await res.json()) as { error?: string; ok?: boolean };
       if (!res.ok || !data.ok) {
-        setError(data.error ?? "Login failed.");
+        setError(data.error ?? "Login failed. Try again.");
         setPin("");
-        shakeRef.current++;
-        setBusy(false);
         return;
       }
       const p: ActiveProfile = {
@@ -39,27 +44,29 @@ export default function ProfileSelect() {
         displayName: selected.displayName,
         role: selected.role,
       };
-      await enterProfile(p);
+      await enterProfile(p); // routes to loading → intro → world
     } catch {
-      setError("Network error. Try again.");
+      setError("Could not enter the world. Check your connection and try again.");
+      setPin("");
     } finally {
       setBusy(false);
     }
   }
 
   function press(d: string) {
-    if (pin.length >= 5) return;
+    if (busy || pin.length >= 5) return;
     const next = pin + d;
     setPin(next);
     if (next.length === 5) {
-      // small delay feels better, then submit
-      window.setTimeout(() => void login(), 180);
+      // pass the COMPLETE pin — the old closure bug sent only 4 digits
+      window.setTimeout(() => void login(next), 200);
     }
   }
 
+  const ready = pin.length === 5 && !busy;
+
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden">
-      {/* ambient glows */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-violet-600/25 blur-3xl" />
       <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-400/15 blur-3xl" />
 
@@ -119,7 +126,7 @@ export default function ProfileSelect() {
           >
             <div className="flex items-center justify-between mb-4">
               <button
-                onClick={() => setSelected(null)}
+                onClick={() => { if (!busy) setSelected(null); }}
                 className="text-white/60 hover:text-white text-sm"
               >
                 ← Back
@@ -145,7 +152,7 @@ export default function ProfileSelect() {
                   key={i}
                   className="w-10 h-12 rounded-xl flex items-center justify-center text-xl font-black border"
                   style={{
-                    borderColor: error ? "#f87171" : `${selected.accent}88`,
+                    borderColor: error ? "#f87171" : ready ? "#34d399" : `${selected.accent}88`,
                     background: "rgba(255,255,255,0.06)",
                   }}
                 >
@@ -156,12 +163,15 @@ export default function ProfileSelect() {
 
             <div className="grid grid-cols-3 gap-2.5">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k, idx) =>
-                k === "" ? <div key={idx} /> : (
+                k === "" ? (
+                  <div key={idx} />
+                ) : (
                   <motion.button
                     key={idx}
                     whileTap={{ scale: 0.9 }}
+                    disabled={busy}
                     onClick={() => (k === "⌫" ? setPin(pin.slice(0, -1)) : press(k))}
-                    className="btn-ghost h-14 text-xl font-bold"
+                    className="btn-ghost h-14 text-xl font-bold disabled:opacity-40"
                   >
                     {k}
                   </motion.button>
@@ -169,9 +179,21 @@ export default function ProfileSelect() {
               )}
             </div>
 
+            {/* EXPLICIT unlock button — always available once 5 digits are in */}
+            <motion.button
+              initial={false}
+              animate={{ opacity: ready ? 1 : 0.45, scale: ready ? 1 : 0.98 }}
+              disabled={!ready}
+              onClick={() => void login()}
+              className="btn-primary w-full h-14 mt-4 text-base disabled:cursor-not-allowed"
+            >
+              {busy ? "ENTERING THE WORLD…" : ready ? "UNLOCK & ENTER WORLD ✨" : "ENTER 5 DIGITS TO UNLOCK"}
+            </motion.button>
+
             <div className="h-6 mt-3 text-center text-sm">
               {busy && <span className="text-white/60">Verifying…</span>}
               {!busy && error && <span className="text-red-400">{error}</span>}
+              {!busy && !error && <span className="text-white/35 text-xs">Enters automatically after the 5th digit</span>}
             </div>
           </motion.div>
         )}
