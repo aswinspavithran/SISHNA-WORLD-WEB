@@ -23,3 +23,9 @@ yarn-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# secrets & local artifacts
+.env
+tools/
+node_modules/
+

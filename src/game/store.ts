@@ -3,14 +3,19 @@ import { create } from 'zustand';
 import { GameSave, freshSave, saveGame, Settings, defaultSettings, saveSettings, loadSettings, loadGame } from './save';
 import { audio } from './audio';
 import { ACHIEVEMENTS } from './data/world';
+import { WorldId } from './data/worlds';
 
 export type Screen =
-  | 'intro' | 'avatar' | 'menu' | 'world' | 'worldselect' | 'arcade' | 'game'
-  | 'surprise' | 'mansion' | 'pet' | 'achievements' | 'settings';
+  | 'login' | 'intro' | 'avatar' | 'menu' | 'world' | 'worldselect' | 'arcade' | 'game'
+  | 'surprise' | 'mansion' | 'pet' | 'achievements' | 'settings' | 'devtools';
+
+export type AuthRole = 'player' | 'dev' | null;
 
 export interface StoreState {
   screen: Screen;
   activeGame: string | null;
+  activeWorld: WorldId | null;
+  auth: { role: AuthRole; name: string };
   save: GameSave;
   settings: Settings;
   loaded: boolean;
@@ -18,6 +23,9 @@ export interface StoreState {
   achievementPopup: { name: string; desc: string; icon: string; key: number } | null;
   hud: { zone: string; prompt: string | null; minimap: { x: number; z: number; yaw: number } | null };
   setScreen: (s: Screen, game?: string) => void;
+  setWorld: (w: WorldId | null) => void;
+  login: (role: 'player' | 'dev', name: string) => void;
+  logout: () => void;
   hydrate: () => Promise<void>;
   patchSave: (fn: (s: GameSave) => void) => void;
   updateSettings: (p: Partial<Settings>) => void;
@@ -34,14 +42,16 @@ function persist(save: GameSave) {
 }
 
 export const useStore = create<StoreState>((set, get) => ({
-  screen: 'intro',
+  screen: 'login',
   activeGame: null,
+  activeWorld: null,
+  auth: { role: null, name: '' },
   save: freshSave(),
   settings: defaultSettings(),
   loaded: false,
   toast: null,
   achievementPopup: null,
-  hud: { zone: 'Paradise Island', prompt: null, minimap: null },
+  hud: { zone: 'Sishna World', prompt: null, minimap: null },
 
   setScreen: (s, game) => {
     audio.click();
@@ -51,6 +61,18 @@ export const useStore = create<StoreState>((set, get) => ({
     else if (s === 'surprise') audio.setMood('night');
     else if (s === 'arcade' || s === 'game') audio.setMood('arcade');
     else if (s === 'pet' || s === 'mansion') audio.setMood('menu');
+    else if (s === 'login') audio.setMood('menu');
+  },
+
+  setWorld: (w) => set({ activeWorld: w }),
+
+  login: (role, name) => {
+    set({ auth: { role, name } });
+  },
+
+  logout: () => {
+    try { sessionStorage.removeItem('sishna_session'); sessionStorage.removeItem('sishna_role'); } catch { /* ignore */ }
+    set({ auth: { role: null, name: '' }, screen: 'login' });
   },
 
   hydrate: async () => {
@@ -58,7 +80,17 @@ export const useStore = create<StoreState>((set, get) => ({
     const settings = loadSettings();
     audio.musicVolume = settings.music;
     audio.sfxVolume = settings.sfx;
-    set({ save, settings, loaded: true });
+    // restore session if present
+    let auth = { role: null as AuthRole, name: '' };
+    try {
+      const tok = sessionStorage.getItem('sishna_session');
+      const role = sessionStorage.getItem('sishna_role') as AuthRole;
+      if (tok && (role === 'player' || role === 'dev')) {
+        auth = { role, name: role === 'dev' ? 'Developer' : save.profile.name || 'Sishna' };
+        set({ screen: 'intro' });
+      }
+    } catch { /* ignore */ }
+    set({ save, settings, loaded: true, auth });
   },
 
   patchSave: (fn) => {

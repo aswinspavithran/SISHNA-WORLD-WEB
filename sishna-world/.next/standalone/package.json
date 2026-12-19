@@ -1,0 +1,28 @@
+{
+  "name": "sishna-world",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SISHNA WORLD — A World of Endless Little Adventures. A premium 3D open-world browser game created by Aswin for Sishna.",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "firebase": "10.14.1",
+    "next": "14.2.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.169.0",
+    "zustand": "4.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "20.16.10",
+    "@types/react": "18.3.10",
+    "@types/three": "0.169.0",
+    "typescript": "5.6.2"
+  }
+}

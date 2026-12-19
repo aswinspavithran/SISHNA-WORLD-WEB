@@ -168,9 +168,13 @@ export class GameCharacter {
   }
 
   findBone(n: string): THREE.Bone | null {
+    // Blender/glTF exporters may strip ':' from bone names — match normalized,
+    // testing both the bare name and the 'mixamorig:' prefixed form.
+    const norm = (s: string) => s.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+    const targets = new Set([norm(n), norm('mixamorig:' + n)]);
     let found: THREE.Bone | null = null;
     this.root.traverse((o) => {
-      if (!found && (o as THREE.Bone).isBone && (o.name === n || o.name === 'mixamorig:' + n)) found = o as THREE.Bone;
+      if (!found && (o as THREE.Bone).isBone && targets.has(norm(o.name))) found = o as THREE.Bone;
     });
     return found;
   }

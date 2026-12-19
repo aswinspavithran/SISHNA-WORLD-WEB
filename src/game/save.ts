@@ -24,6 +24,11 @@ export interface GameSave {
   companionAswin: boolean;
   playerPos: [number, number] | null;
   playSeconds: number;
+  appearance: { outfit: string; skin: number; hair: number; height: number };
+  wardrobe: Record<string, true>;
+  worldVisits: Record<string, number>;
+  npcMet: Record<string, true>;
+  interactions: Record<string, true>;
 }
 
 export function freshSave(): GameSave {
@@ -42,7 +47,12 @@ export function freshSave(): GameSave {
     achievements: {},
     companionAswin: false,
     playerPos: null,
-    playSeconds: 0
+    playSeconds: 0,
+    appearance: { outfit: 'classic', skin: 0xffffff, hair: 0x1a1414, height: 1 },
+    wardrobe: { classic: true, teal: true },
+    worldVisits: {},
+    npcMet: {},
+    interactions: {}
   };
 }
 
@@ -99,12 +109,26 @@ export async function saveGame(data: GameSave): Promise<void> {
 
 export async function loadGame(): Promise<GameSave | null> {
   const idbSave = await getIDB<GameSave>('main');
-  if (idbSave && idbSave.version) return idbSave;
+  if (idbSave && idbSave.version) return migrate(idbSave);
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.save);
-    if (raw) return JSON.parse(raw) as GameSave;
+    if (raw) return migrate(JSON.parse(raw) as GameSave);
   } catch { /* ignore */ }
   return null;
+}
+
+/** Fill fields added after v1 so old saves keep working. */
+function migrate(s: GameSave): GameSave {
+  const fresh = freshSave();
+  return {
+    ...fresh,
+    ...s,
+    appearance: { ...fresh.appearance, ...(s.appearance ?? {}) },
+    wardrobe: { ...fresh.wardrobe, ...(s.wardrobe ?? {}) },
+    worldVisits: s.worldVisits ?? {},
+    npcMet: s.npcMet ?? {},
+    interactions: s.interactions ?? {}
+  };
 }
 
 // ---------- Settings (localStorage) ----------
