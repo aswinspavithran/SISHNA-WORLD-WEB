@@ -58,7 +58,7 @@ export function CharPreview({ url, className, spin = false, height = 1.62, frami
       const rim = new THREE.DirectionalLight(0xffd0a0, 1.2);
       rim.position.set(0, 3, -4);
       scene.add(key, fill, rim, new THREE.AmbientLight(0xffffff, 0.35));
-      const char = new GameCharacter('Sishna', url, () => { char.play('Idle', 0.1); char.setExpression('smile'); });
+      const char = new GameCharacter('Sishna', url, () => { char.play('Idle', 0.1); char.setExpression('smile'); }, { forceParametric: true });
       scene.add(char.root);
       const resize = () => {
         const r = canvas.getBoundingClientRect();

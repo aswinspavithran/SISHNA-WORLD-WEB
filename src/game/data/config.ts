@@ -7,7 +7,10 @@ export const GAME = {
   creator: 'Aswin',
   dedicatedTo: 'Sishna',
   credit: 'Created with care by Aswin.',
-  version: '1.0.0'
+  version: '1.0.0',
+  // Playable worlds use the Blender HD model for Sishna (login/wardrobe previews
+  // stay parametric so the character creator keeps working).
+  sishnaHD: true
 };
 
 // Editable birthday celebration message (shown after collecting 7 birthday stars)

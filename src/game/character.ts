@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { Human, HumanAnim } from './human';
 import { humanLookFor, HUMAN_LOOKS, HumanLook } from './data/characters';
+import { GAME } from './data/config';
 
 export type AnimName =
   | 'Idle' | 'Walk' | 'WalkBack' | 'Jog' | 'Run' | 'Jump' | 'Fall'
@@ -28,10 +29,14 @@ export class GameCharacter {
   private onLoaded?: () => void;
   private gltfModel: THREE.Object3D | null = null;
 
-  constructor(name: string, url: string, onLoaded?: () => void) {
+  constructor(name: string, url: string, onLoaded?: () => void, opts?: { forceParametric?: boolean }) {
     this.name = name;
     this.onLoaded = onLoaded;
-    const look = resolveLook(name, url);
+    const useHD = !!(GAME.sishnaHD && name === 'Sishna' && !opts?.forceParametric);
+    if (useHD) {
+      url = '/assets/characters/Sishna_HD.glb';
+    }
+    const look = useHD ? null : resolveLook(name, url);
     if (look) {
       this.setupParametric(look);
     } else {
