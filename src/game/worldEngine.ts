@@ -124,6 +124,20 @@ function labelSprite(text: string, color = '#fff3d9'): THREE.Sprite {
   return sp;
 }
 
+const NPC_GLB_URLS: Record<string, string> = {
+  anusree: '/assets/characters/npc/Anusree.glb', mubi: '/assets/characters/npc/Mubi.glb',
+  aravind: '/assets/characters/npc/Aravind.glb', farah: '/assets/characters/npc/Farah.glb',
+  amal: '/assets/characters/npc/Amal.glb', firoz: '/assets/characters/npc/Firoz.glb',
+  kiran: '/assets/characters/npc/Kiran.glb', soorya: '/assets/characters/npc/Soorya.glb',
+  aysel: '/assets/characters/npc/Aysel.glb', mariya: '/assets/characters/npc/Mariya.glb',
+  joe: '/assets/characters/npc/Joe.glb', gouri: '/assets/characters/npc/Gouri.glb',
+  anagha: '/assets/characters/npc/Anagha.glb', aiswarya: '/assets/characters/npc/Aiswarya.glb',
+  abhay: '/assets/characters/npc/Abhay.glb', sneha: '/assets/characters/npc/Sneha.glb',
+  indrajith: '/assets/characters/npc/Indrajith.glb',
+  mohanan: '/assets/characters/Mohanan_HD.glb', swapna: '/assets/characters/Swapna_HD.glb',
+  sahishna: '/assets/characters/Sahishna_HD.glb', aswin: '/assets/characters/Aswin_HD.glb'
+};
+
 export class WorldEngine {
   private renderer!: THREE.WebGLRenderer;
   private scene!: THREE.Scene;
@@ -439,8 +453,10 @@ export class WorldEngine {
   private buildFromConfig(_api: WorldAPI) {
     // NPCs
     for (const def of this.config.npcs) {
-      const url = `human:${def.charId}`;
-      const char = new GameCharacter(charById(def.charId)?.name || def.charId, url);
+      const glb = NPC_GLB_URLS[def.charId];
+      const url = glb ?? `human:${def.charId}`;
+      const char = new GameCharacter(charById(def.charId)?.name || def.charId, url,
+        undefined, glb ? { glbUrl: glb } : undefined);
       const place = this.npcPlace(def);
       char.root.position.set(place.x, this.ground(place.x, place.z), place.z);
       if (def.rot !== undefined) char.root.rotation.y = def.rot;

@@ -14,6 +14,13 @@ import { outfitById } from '../data/characters';
 
 interface DialogState { name: string; lines: string[]; idx: number; npcId?: string }
 
+const MAPS: Record<string, string> = {
+  jyothi: '/assets/maps/jyothi_map.png',
+  gec: '/assets/maps/gec_map.png',
+  huggamug: '/assets/maps/cafe_map.png',
+  mansion: '/assets/maps/mansion_map.png'
+};
+
 export function WorldScreen({ world }: { world?: string | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<IslandEngine | WorldEngine | null>(null);
@@ -28,6 +35,8 @@ export function WorldScreen({ world }: { world?: string | null }) {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [zone, setZone] = useState('Sishna World');
+  const [mapOpen, setMapOpen] = useState(false);
+  const mapUrl = MAPS[world || ''] || '';
   const [minimap, setMinimap] = useState({ x: 0, z: 0, yaw: 0 });
   const [birthdayWin, setBirthdayWin] = useState(false);
   const [ready, setReady] = useState(false);
@@ -254,9 +263,23 @@ export function WorldScreen({ world }: { world?: string | null }) {
           <div className="loading-tip">Building {worldDef?.name || 'Paradise Island'}…</div>
         </div>
       )}
+      {/* MAP VIEWER */}
+      {mapOpen && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(8,10,24,0.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }} onClick={() => setMapOpen(false)}>
+          <div style={{ color: '#ffd9f0', fontWeight: 800, letterSpacing: 2 }}>MAP — {(world || '').toUpperCase()}</div>
+          {mapUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={mapUrl} alt="world map" style={{ maxWidth: '92vw', maxHeight: '72vh', borderRadius: 14, border: '2px solid rgba(255,217,240,0.4)' }} />
+          ) : (
+            <div style={{ color: '#ffd9f0' }}>No map available for this world yet.</div>
+          )}
+          <button className="gbtn gbtn-primary" onClick={() => setMapOpen(false)}>CLOSE MAP</button>
+        </div>
+      )}
       {/* HUD */}
       <div className="hud">
         <div className="hud-top">
+          <button className="hud-chip" aria-label="world map" onClick={() => setMapOpen(true)}>🗺️</button>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <button className="hud-chip hud-back" aria-label="back to worlds" onClick={() => { setWorld(null); setScreen('worldselect'); }}>◀</button>
             <div className="hud-chip hud-zone">📍 {zone}</div>

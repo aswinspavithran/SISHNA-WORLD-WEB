@@ -597,7 +597,7 @@ export class IslandEngine {
     this.scene.add(this.player.root);
 
     // Aswin companion
-    this.aswin = new GameCharacter('Aswin', '/assets/characters/Aswin.glb?v=3', () => {
+    this.aswin = new GameCharacter('Aswin', '/assets/characters/Aswin_HD.glb', () => {
       this.aswin!.root.position.set(
         this.player.root.position.x - 1.6,
         this.islandHeight(this.player.root.position.x - 1.6, this.player.root.position.z + 1.2),

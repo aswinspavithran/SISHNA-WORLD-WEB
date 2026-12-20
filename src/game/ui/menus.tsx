@@ -51,6 +51,7 @@ function LogoutButton() {
 // ---------- procedural world card art (no external assets needed) ----------
 const cardCache = new Map<string, string>();
 function worldCard(w: WorldDef): string {
+  if (w.art) return w.art;
   if (cardCache.has(w.id)) return cardCache.get(w.id)!;
   const c = document.createElement('canvas');
   c.width = 320; c.height = 200;

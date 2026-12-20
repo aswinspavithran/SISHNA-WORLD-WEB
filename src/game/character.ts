@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { Human, HumanAnim } from './human';
 import { humanLookFor, HUMAN_LOOKS, HumanLook } from './data/characters';
-import { GAME } from './data/config';
+import { GAME, STORAGE_KEYS } from './data/config';
 
 export type AnimName =
   | 'Idle' | 'Walk' | 'WalkBack' | 'Jog' | 'Run' | 'Jump' | 'Fall'
@@ -29,14 +29,16 @@ export class GameCharacter {
   private onLoaded?: () => void;
   private gltfModel: THREE.Object3D | null = null;
 
-  constructor(name: string, url: string, onLoaded?: () => void, opts?: { forceParametric?: boolean }) {
+  constructor(name: string, url: string, onLoaded?: () => void, opts?: { forceParametric?: boolean; glbUrl?: string }) {
     this.name = name;
     this.onLoaded = onLoaded;
     const useHD = !!(GAME.sishnaHD && name === 'Sishna' && !opts?.forceParametric);
-    if (useHD) {
+    if (opts?.glbUrl) {
+      url = opts.glbUrl;
+    } else if (useHD) {
       url = '/assets/characters/Sishna_HD.glb';
     }
-    const look = useHD ? null : resolveLook(name, url);
+    const look = (useHD || opts?.glbUrl) ? null : resolveLook(name, url);
     if (look) {
       this.setupParametric(look);
     } else {
@@ -111,7 +113,27 @@ export class GameCharacter {
 
     this.loaded = true;
     this.play('Idle');
+    this.applyGlbLookTint();
     this.onLoaded?.();
+  }
+
+  /** Wardrobe bridge: recolour the top garment material from the saved look. */
+  private applyGlbLookTint() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.save);
+      if (!raw || !this.gltfModel) return;
+      const save = JSON.parse(raw);
+      const custom = save?.appearance?.custom;
+      const hex = custom?.top || custom?.color || null;
+      if (!hex) return;
+      const c = new THREE.Color(hex);
+      this.gltfModel.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m && m.name && /kurta|top|shirt|blouse|frock/i.test(m.name)) {
+          m.color.lerp(c, 0.85);
+        }
+      });
+    } catch { /* cosmetic only */ }
   }
 
   private computeBounds(model: THREE.Object3D, _skm: THREE.SkinnedMesh | null): THREE.Box3 {

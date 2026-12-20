@@ -58,7 +58,7 @@ export function CharPreview({ url, className, spin = false, height = 1.62, frami
       const rim = new THREE.DirectionalLight(0xffd0a0, 1.2);
       rim.position.set(0, 3, -4);
       scene.add(key, fill, rim, new THREE.AmbientLight(0xffffff, 0.35));
-      const char = new GameCharacter('Sishna', url, () => { char.play('Idle', 0.1); char.setExpression('smile'); }, { forceParametric: true });
+      const char = new GameCharacter('Sishna', url, () => { char.play('Idle', 0.1); });
       scene.add(char.root);
       const resize = () => {
         const r = canvas.getBoundingClientRect();
@@ -223,7 +223,7 @@ export function Login() {
   };
 
   return (
-    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
+    <div className="screen" style={{ backgroundImage: "url('/assets/art/login_bg.png')" }}>
       <div className="screen-veil" />
       {/* discreet developer access — extreme top-right corner */}
       <DevIcon onClick={() => setDevOpen(true)} />
@@ -233,7 +233,7 @@ export function Login() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/assets/ui/frames/logo_sishna.webp" alt="SISHNA WORLD" className="logo-img" />
         <div className="login-tagline">A World of Endless Little Adventures</div>
-        <CharPreview url="human:sishna" className="login-preview" height={1.62} />
+        <CharPreview url="/assets/characters/Sishna_HD.glb" className="login-preview" height={1.62} />
         <form className="login-box" onSubmit={submit}>
           <label className="login-label" htmlFor="player-password">Enter the world, Sishna</label>
           <input

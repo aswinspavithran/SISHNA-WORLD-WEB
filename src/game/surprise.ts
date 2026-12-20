@@ -372,7 +372,7 @@ export class SurpriseEngine {
     this.player.root.position.set(0, 0, 6);
     this.scene.add(this.player.root);
 
-    this.aswin = new GameCharacter('Aswin', '/assets/characters/Aswin.glb?v=3', () => {
+    this.aswin = new GameCharacter('Aswin', '/assets/characters/Aswin_HD.glb', () => {
       this.aswin.root.position.set(1.8, 0, 7.4);
       this.aswin.play('Wave', 0.1);
     });
