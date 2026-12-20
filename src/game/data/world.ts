@@ -215,9 +215,7 @@ export const ACHIEVEMENTS = [
   { id: 'arcade_win', name: 'High Scorer', desc: 'Score over 100 in any arcade game', icon: '🏆' },
   { id: 'pet_parent', name: 'Pet Parent', desc: 'Adopt your pet', icon: '🐾' },
   { id: 'mansion', name: 'Home Sweet Home', desc: 'Decorate your mansion', icon: '🏡' },
-  { id: 'surprise_done', name: 'The Special One', desc: 'Complete Aswin\'s Special Surprise', icon: '🎁' },
-  { id: 'lemon_tea', name: 'Lemon Tea Ritual', desc: 'Order, wait, sip and finish a Huggamug lemon tea', icon: '🍵' },
-  { id: 'nine_worlds', name: 'World Wanderer', desc: 'Visit all nine worlds', icon: '🌍' }
+  { id: 'surprise_done', name: 'The Special One', desc: 'Complete Aswin\'s Special Surprise', icon: '🎁' }
 ] as const;
 
 export const MANSION_ITEMS = [

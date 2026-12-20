@@ -2,7 +2,7 @@
 // Original generative music per mood + SFX. No external audio files needed,
 // fully offline-friendly and royalty-free.
 
-type Mood = 'menu' | 'island' | 'night' | 'birthday' | 'arcade' | 'college' | 'cafe' | 'tech' | 'home' | 'town' | 'nature' | 'plaza' | 'off';
+type Mood = 'menu' | 'island' | 'night' | 'birthday' | 'arcade' | 'off';
 
 const CHORDS: Record<Exclude<Mood, 'off'>, number[][]> = {
   // frequency sets (Hz) — simple warm progressions
@@ -35,52 +35,10 @@ const CHORDS: Record<Exclude<Mood, 'off'>, number[][]> = {
     [293.7, 440.0, 587.3],
     [349.2, 523.3, 698.5],
     [392.0, 587.3, 784.0]
-  ],
-  college: [
-    [220.0, 277.2, 329.6],
-    [246.9, 293.7, 369.9],
-    [196.0, 246.9, 293.7],
-    [220.0, 261.6, 329.6]
-  ],
-  cafe: [
-    [233.1, 293.7, 349.2],
-    [220.0, 261.6, 329.6],
-    [261.6, 329.6, 392.0],
-    [196.0, 233.1, 293.7]
-  ],
-  tech: [
-    [174.6, 220.0, 261.6],
-    [164.8, 207.7, 246.9],
-    [196.0, 246.9, 293.7],
-    [185.0, 233.1, 277.2]
-  ],
-  home: [
-    [261.6, 329.6, 392.0],
-    [293.7, 369.9, 440.0],
-    [349.2, 440.0, 523.3],
-    [293.7, 349.2, 440.0]
-  ],
-  town: [
-    [220.0, 261.6, 329.6],
-    [246.9, 311.1, 369.9],
-    [196.0, 246.9, 293.7],
-    [220.0, 277.2, 329.6]
-  ],
-  nature: [
-    [196.0, 246.9, 293.7],
-    [174.6, 220.0, 261.6],
-    [220.0, 277.2, 329.6],
-    [164.8, 196.0, 246.9]
-  ],
-  plaza: [
-    [277.2, 329.6, 415.3],
-    [311.1, 369.9, 466.2],
-    [261.6, 329.6, 392.0],
-    [293.7, 349.2, 440.0]
   ]
 };
 
-const TEMPO: Record<Exclude<Mood, 'off'>, number> = { menu: 3200, island: 2600, night: 3600, birthday: 2200, arcade: 1600, college: 3000, cafe: 2800, tech: 2400, home: 3400, town: 2600, nature: 3200, plaza: 2400 };
+const TEMPO: Record<Exclude<Mood, 'off'>, number> = { menu: 3200, island: 2600, night: 3600, birthday: 2200, arcade: 1600 };
 
 class AudioEngine {
   private ctx: AudioContext | null = null;

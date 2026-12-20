@@ -1,8 +1,14 @@
-// SISHNA WORLD — 3D character system
-// Loads baked GLB human characters and runs an animation state machine.
+// SISHNA WORLD — 3D character system (v3)
+// One facade for two backends:
+//   • parametric humans (human.ts) for all 20 named characters — realistic
+//     faces, living eyes, expressions, blinking, procedural animation
+//   • baked GLB loading for anything else (custom assets)
+// The public API is unchanged, so every engine keeps working.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { Human, HumanAnim } from './human';
+import { humanLookFor, HUMAN_LOOKS, HumanLook } from './data/characters';
 
 export type AnimName =
   | 'Idle' | 'Walk' | 'WalkBack' | 'Jog' | 'Run' | 'Jump' | 'Fall'
@@ -16,18 +22,43 @@ export class GameCharacter {
   loaded = false;
   name: string;
   height = 1.65;
+  parametric = false;
+  human: Human | null = null;
   private fadeSpeed = 0.22;
   private onLoaded?: () => void;
+  private gltfModel: THREE.Object3D | null = null;
 
   constructor(name: string, url: string, onLoaded?: () => void) {
     this.name = name;
     this.onLoaded = onLoaded;
-    const loader = new GLTFLoader();
-    loader.load(url, (gltf: GLTF) => this.setup(gltf), undefined, () => {
-      console.warn(`[character] failed to load ${url}`);
-    });
+    const look = resolveLook(name, url);
+    if (look) {
+      this.setupParametric(look);
+    } else {
+      const loader = new GLTFLoader();
+      loader.load(url, (gltf: GLTF) => this.setup(gltf), undefined, () => {
+        console.warn(`[character] failed to load ${url}`);
+      });
+    }
   }
 
+  // ---------- parametric backend ----------
+  private setupParametric(look: HumanLook) {
+    this.parametric = true;
+    const human = new Human(look);
+    this.human = human;
+    this.height = look.height;
+    this.loaded = true;
+    this.current = 'Idle';
+    this.root.add(human.root);
+    // Defer the callback: engines create `const c = new GameCharacter(...)` and
+    // assign it inside the onLoaded callback — a synchronous call would run
+    // before the constructor returns (TDZ ReferenceError).
+    const cb = this.onLoaded;
+    if (cb) setTimeout(() => cb(), 0);
+  }
+
+  // ---------- GLB backend ----------
   private setup(gltf: GLTF) {
     const model = gltf.scene;
     let skm: THREE.SkinnedMesh | null = null;
@@ -35,24 +66,24 @@ export class GameCharacter {
       const obj = o as THREE.Mesh;
       if (obj.isMesh) {
         obj.castShadow = true;
+        obj.receiveShadow = true;
         if ((o as THREE.SkinnedMesh).isSkinnedMesh && !skm) skm = o as THREE.SkinnedMesh;
         if (obj.material) {
           const m = obj.material as THREE.MeshStandardMaterial;
           m.side = THREE.FrontSide;
+          if ('envMapIntensity' in m) m.envMapIntensity = 0.7;
+          if (m.roughness > 0.92) m.roughness = 0.78;
         }
       }
     });
-    if (skm) skm.frustumCulled = false; // skinned bounds don't track bones reliably
+    if (skm) skm.frustumCulled = false;
+    this.gltfModel = model;
     this.root.add(model);
 
-    // Normalize scale to ~1.62m height using skinning-aware bounds.
-    // glTF character exports already stand on y=0; do NOT shift — offsetting
-    // by armature-space bounds displaces the rendered body.
     const bounds = this.computeBounds(model, skm);
     const size = new THREE.Vector3();
     bounds.getSize(size);
     if (size.y > 0.01 && (size.y > 4 || size.y < 0.9)) {
-      // unusual unit scale (cm exports or miniatures) — normalize
       const s = 1.62 / size.y;
       model.scale.setScalar(s);
       this.height = size.y * s;
@@ -68,19 +99,16 @@ export class GameCharacter {
         this.actions[key] = this.mixer.clipAction(clip);
       }
     }
-    // ensure loops
     (['Idle', 'Walk', 'WalkBack', 'Jog', 'Run', 'Fall', 'Dance', 'Talk', 'Cheer', 'Samba', 'Wave'] as AnimName[])
       .forEach(k => { const a = this.actions[k]; if (a) a.loop = THREE.LoopRepeat; });
     const jump = this.actions['Jump'];
-    if (jump) jump.loop = THREE.LoopOnce;
-    if (jump) jump.clampWhenFinished = true;
+    if (jump) { jump.loop = THREE.LoopOnce; jump.clampWhenFinished = true; }
 
     this.loaded = true;
     this.play('Idle');
     this.onLoaded?.();
   }
 
-  /** Skinning-aware bounds: samples ALL skinned meshes through the skinning pipeline. */
   private computeBounds(model: THREE.Object3D, _skm: THREE.SkinnedMesh | null): THREE.Box3 {
     model.updateMatrixWorld(true);
     const box = new THREE.Box3();
@@ -131,8 +159,13 @@ export class GameCharacter {
   };
 
   play(name: AnimName, fade = this.fadeSpeed) {
-    if (!this.mixer || this.current === name) return;
-    // resolve alias chain (guards against cycles)
+    const prevName = this.current;
+    this.current = name;
+    if (this.human) {
+      this.human.play(name as HumanAnim, fade);
+      return;
+    }
+    if (!this.mixer) return;
     let target = name;
     const seen = new Set<AnimName>();
     while (!this.actions[target] && GameCharacter.ALIASES[target] && !seen.has(target)) {
@@ -141,7 +174,7 @@ export class GameCharacter {
     }
     const next = this.actions[target];
     if (!next) return;
-    const prev = this.current ? this.actions[this.current] : null;
+    const prev = prevName && this.actions[prevName] ? this.actions[prevName] : null;
     next.reset();
     next.setEffectiveTimeScale(1);
     next.setEffectiveWeight(1);
@@ -149,17 +182,27 @@ export class GameCharacter {
     if (prev && prev !== next) {
       prev.crossFadeTo(next, fade, true);
     }
-    this.current = name;
   }
 
   update(dt: number) {
+    if (this.human) { this.human.update(dt); return; }
     if (this.mixer) this.mixer.update(dt);
   }
 
-  /** Procedural wave overlay — raises right arm and swings. */
+  setExpression(name: string) {
+    if (this.human) this.human.setExpression(name as never);
+  }
+
+  setTalking(on: boolean) {
+    if (this.human) this.human.setTalking(on);
+  }
+
+  /** Procedural wave overlay — plays the Wave state on parametric humans. */
   waveOverride(on: boolean) {
-    const hips = this.findBone('Hips');
-    if (!hips) return;
+    if (this.human) {
+      this.human.play(on ? 'Wave' : 'Idle');
+      return;
+    }
     const arm = this.findBone('RightArm') || this.findBone('mixamorig:RightArm');
     const fore = this.findBone('RightForeArm') || this.findBone('mixamorig:RightForeArm');
     if (!arm) return;
@@ -167,14 +210,15 @@ export class GameCharacter {
     if (fore) fore.userData.waving = on;
   }
 
+  /** Sit / stand (parametric humans only; engines use it for chairs). */
+  setSitting(on: boolean) {
+    if (this.human) this.human.play(on ? 'Sit' : 'Idle');
+  }
+
   findBone(n: string): THREE.Bone | null {
-    // Blender/glTF exporters may strip ':' from bone names — match normalized,
-    // testing both the bare name and the 'mixamorig:' prefixed form.
-    const norm = (s: string) => s.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
-    const targets = new Set([norm(n), norm('mixamorig:' + n)]);
     let found: THREE.Bone | null = null;
     this.root.traverse((o) => {
-      if (!found && (o as THREE.Bone).isBone && targets.has(norm(o.name))) found = o as THREE.Bone;
+      if (!found && (o as THREE.Bone).isBone && (o.name === n || o.name === 'mixamorig:' + n)) found = o as THREE.Bone;
     });
     return found;
   }
@@ -190,4 +234,74 @@ export class GameCharacter {
     while (diff < -Math.PI) diff += Math.PI * 2;
     this.root.rotation.y += diff * Math.min(1, speed * dt);
   }
+
+  dispose() {
+    if (this.human) this.human.dispose();
+  }
+}
+
+// ---------- look resolution ----------
+// Priority: explicit human: URL → name lookup → GLB filename → generic model.
+const GENERIC_MODEL_LOOKS: Record<string, string[]> = {
+  male: ['aravind', 'amal', 'joe', 'kiran', 'soorya', 'mubi', 'firoz'],
+  gentleman: ['mohanan', 'abhay', 'firoz', 'amal'],
+  female: ['anusree', 'mariya', 'anagha', 'aiswarya', 'gouri', 'aysel']
+};
+
+function hashName(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+export function resolveLook(name: string, url: string): HumanLook | null {
+  // explicit scheme: human:<charId>[?skin=0x..&top=..&hair=..&height=..&outfit=id&hairStyle=..]
+  // The optional `l=` param carries the full customised HumanLook JSON built by
+  // the Character Creator and applied verbatim on top of the base identity.
+  if (url.startsWith('human:')) {
+    const [id, query] = url.slice(6).split('?');
+    const base = HUMAN_LOOKS[id] ? { ...HUMAN_LOOKS[id] } : null;
+    if (!base) return null;
+    if (query) {
+      const q = new URLSearchParams(query);
+      const customJson = q.get('l');
+      if (customJson) {
+        try {
+          const custom = JSON.parse(customJson) as Partial<HumanLook>;
+          return { ...base, ...custom } as HumanLook;
+        } catch { /* malformed custom look — fall through to plain params */ }
+      }
+      const num = (k: string) => (q.get(k) !== null ? Number(q.get(k)) : undefined);
+      const skin = num('skin'), top = num('top'), bottom = num('bottom'), footwear = num('footwear');
+      const hair = num('hair'), height = num('height');
+      const outfit = q.get('outfit'), hairStyle = q.get('hairStyle');
+      if (skin !== undefined) base.skin = skin;
+      if (top !== undefined) base.top = top;
+      if (bottom !== undefined) base.bottom = bottom;
+      if (footwear !== undefined) base.footwear = footwear;
+      if (hair !== undefined) base.hairColor = hair;
+      if (height !== undefined) base.height = Math.max(1.1, Math.min(1.9, height));
+      if (outfit && ['kurta', 'kurti', 'saree', 'shirt', 'tshirt', 'blazer', 'hoodie'].includes(outfit)) {
+        base.outfit = outfit as HumanLook['outfit'];
+      }
+      if (hairStyle && ['long', 'braid', 'bob', 'ponytail', 'bun', 'short', 'buzz'].includes(hairStyle)) {
+        base.hairStyle = hairStyle as HumanLook['hairStyle'];
+      }
+    }
+    return base;
+  }
+  // name lookup (island NPCs pass proper names)
+  const byName = name ? name.trim().toLowerCase() : '';
+  if (byName && HUMAN_LOOKS[byName]) return { ...HUMAN_LOOKS[byName] };
+  // GLB filename mapping
+  const file = url.toLowerCase();
+  const m = file.match(/npc\/([a-z_]+)\.glb/);
+  if (m && HUMAN_LOOKS[m[1]]) return { ...HUMAN_LOOKS[m[1]] };
+  if (file.includes('sishna')) return { ...HUMAN_LOOKS.sishna };
+  if (file.includes('aswin')) return { ...HUMAN_LOOKS.aswin };
+  // generic fallback by model class, varied per name
+  const model = file.includes('gentleman') ? 'gentleman' : file.includes('female') ? 'female' : 'male';
+  const pool = GENERIC_MODEL_LOOKS[model] || GENERIC_MODEL_LOOKS.male;
+  const pick = pool[hashName(name || url) % pool.length];
+  return { ...HUMAN_LOOKS[pick] };
 }

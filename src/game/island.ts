@@ -1,6 +1,7 @@
 // SISHNA WORLD — Paradise Island 3D engine
 // Real 3D geometry explorable world (no fake background pretending).
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GameCharacter } from './character';
 import { ZONES, NPCS, BIRTHDAY_STARS, PICKUPS, INTERACTABLES } from './data/world';
 import { audio } from './audio';
@@ -43,6 +44,8 @@ export class IslandEngine {
 
   // player + characters
   private player!: GameCharacter;
+  private playerUrl: string | undefined;
+  private aswinCompanion = false;
   private aswin: GameCharacter | null = null;
   private npcs: NPCView[] = [];
 
@@ -78,9 +81,11 @@ export class IslandEngine {
   private fireworks: { pts: THREE.Points; vel: Float32Array; life: number }[] = [];
   private timeOfDay = 0.35; // 0..1 day cycle
 
-  constructor(canvas: HTMLCanvasElement, cb: IslandCallbacks) {
+  constructor(canvas: HTMLCanvasElement, cb: IslandCallbacks, opts?: { playerUrl?: string; aswinCompanion?: boolean }) {
     this.canvas = canvas;
     this.cb = cb;
+    this.playerUrl = opts?.playerUrl;
+    this.aswinCompanion = opts?.aswinCompanion ?? cb.aswinCompanion;
     (window as unknown as Record<string, unknown>).__island = this;
     this.initRenderer();
     this.buildScene();
@@ -114,6 +119,13 @@ export class IslandEngine {
   private buildScene() {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0x9ed8f0, 90, 240);
+    // Soft PBR environment for realistic skin / eye response
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.scene.environmentIntensity = 0.32;
+      pmrem.dispose();
+    } catch { /* optional polish */ }
     this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
     this.camera.position.set(0, 6, 12);
 
@@ -576,8 +588,8 @@ export class IslandEngine {
   }
 
   private buildCharacters() {
-    // Player: Sishna
-    this.player = new GameCharacter('Sishna', '/assets/characters/Sishna.glb?v=3', () => {
+    // Player: Sishna — customised look from the Character Creator when present
+    this.player = new GameCharacter('Sishna', this.playerUrl || '/assets/characters/Sishna.glb?v=3', () => {
       const start = new THREE.Vector3(-10, this.islandHeight(-10, 36), 36);
       this.player.root.position.copy(start);
     });
@@ -592,7 +604,7 @@ export class IslandEngine {
         this.player.root.position.z + 1.2
       );
     });
-    this.aswin.root.visible = this.cb.aswinCompanion;
+    this.aswin.root.visible = this.aswinCompanion;
     this.scene.add(this.aswin.root);
 
     // NPCs
@@ -611,6 +623,7 @@ export class IslandEngine {
   }
 
   private tintCharacter(char: GameCharacter, color: number) {
+    if (char.parametric) return; // parametric humans own their materials (shared cache)
     char.root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh && mesh.material) {

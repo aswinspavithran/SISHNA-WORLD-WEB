@@ -1,12 +1,16 @@
 'use client';
-// SISHNA WORLD — login screen + live 3D character preview component
+// SISHNA WORLD — login screen + live 3D character preview
+// Player login is the primary flow. Developer access is a small, discreet
+// icon in the extreme top-right corner (PHASE 4) with a tooltip and a
+// protected panel — never a large button.
 import React, { useEffect, useRef, useState } from 'react';
+import type * as ThreeNS from 'three';
 import { GameCharacter } from '../character';
-import { GAME } from '../data/config';
+import { useStore } from '../store';
 
 // ---------- reusable 3D character preview ----------
-export function CharPreview({ url, className, spin = true, height = 1.62 }: {
-  url: string; className?: string; spin?: boolean; height?: number;
+export function CharPreview({ url, className, spin = false, height = 1.62, framing = 'full' }: {
+  url: string; className?: string; spin?: boolean; height?: number; framing?: 'full' | 'head';
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<{ stop: () => void; dispose: () => void } | null>(null);
@@ -17,15 +21,36 @@ export function CharPreview({ url, className, spin = true, height = 1.62 }: {
     let disposed = false;
     let cleanup = () => {};
     (async () => {
+      try {
       const THREE = await import('three');
       const canvas = ref.current;
       if (!canvas || disposed) return;
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      let renderer: ThreeNS.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      } catch {
+        return; // WebGL unavailable — preview simply stays blank
+      }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
       const scene = new THREE.Scene();
-      const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
-      cam.position.set(0, height * 0.62, 3.4);
-      cam.lookAt(0, height * 0.52, 0);
+      try {
+        const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.4;
+        pmrem.dispose();
+      } catch { /* environment lighting is optional polish */ }
+      const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+      if (framing === 'head') {
+        // head center sits at ≈0.785 × height on the parametric rig
+        cam.position.set(0, height * 0.92, 0.62);
+        cam.lookAt(0, height * 0.92, 0);
+      } else {
+        cam.position.set(0, height * 0.64, 2.2);
+        cam.lookAt(0, height * 0.55, 0);
+      }
       const key = new THREE.DirectionalLight(0xfff2d8, 2.2);
       key.position.set(2, 3, 4);
       const fill = new THREE.DirectionalLight(0xa8c8ff, 0.9);
@@ -33,7 +58,7 @@ export function CharPreview({ url, className, spin = true, height = 1.62 }: {
       const rim = new THREE.DirectionalLight(0xffd0a0, 1.2);
       rim.position.set(0, 3, -4);
       scene.add(key, fill, rim, new THREE.AmbientLight(0xffffff, 0.35));
-      const char = new GameCharacter('preview', url, () => { char.play('Idle', 0.1); });
+      const char = new GameCharacter('Sishna', url, () => { char.play('Idle', 0.1); char.setExpression('smile'); });
       scene.add(char.root);
       const resize = () => {
         const r = canvas.getBoundingClientRect();
@@ -45,143 +70,187 @@ export function CharPreview({ url, className, spin = true, height = 1.62 }: {
       resize();
       const ro = new ResizeObserver(resize);
       ro.observe(canvas);
-      let last = performance.now();
+      const clock = new THREE.Clock();
       const loop = () => {
         if (disposed) return;
         raf = requestAnimationFrame(loop);
-        const now = performance.now();
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        if (spin) char.root.rotation.y += dt * 0.6;
+        const dt = clock.getDelta();
+        if (spin) char.root.rotation.y += dt * 0.5;
         char.update(dt);
         renderer.render(scene, cam);
       };
+      // draw one frame immediately so the canvas is never blank if rAF is
+      // throttled (background tab), then continue the live loop
+      resize();
+      renderer.render(scene, cam);
+      const dbg = canvas as HTMLCanvasElement & { dataset: DOMStringMap };
+      dbg.dataset.ok = '1';
+      dbg.dataset.rootChildren = String(char.root.children.length);
+      const bbox = new THREE.Box3().setFromObject(char.root);
+      dbg.dataset.h = `${bbox.min.y.toFixed(2)}..${bbox.max.y.toFixed(2)}`;
+      dbg.dataset.cam = cam.position.toArray().map(v => v.toFixed(2)).join(',');
       loop();
-      cleanup = () => {
-        cancelAnimationFrame(raf);
-        ro.disconnect();
-        renderer.dispose();
-      };
-      stateRef.current = { stop: () => { disposed = true; }, dispose: cleanup };
+      cleanup = () => { ro.disconnect(); char.dispose(); renderer.dispose(); };
+      } catch (err) {
+        const canvas = ref.current;
+        if (canvas) (canvas as HTMLCanvasElement & { dataset: DOMStringMap }).dataset.err = String(err);
+      }
     })();
     return () => {
       disposed = true;
+      cancelAnimationFrame(raf);
       cleanup();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
+  }, [url, spin, height, framing]);
 
-  return <canvas ref={ref} className={className} style={{ width: '100%', height: '100%', display: 'block' }} />;
+  return <canvas ref={ref} className={className} aria-label="3D character preview" />;
 }
 
-// ---------- login screen ----------
-type Role = 'player' | 'dev' | null;
+// ---------- tiny top-right developer icon (PHASE 4) ----------
+function DevIcon({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      className="dev-icon"
+      onClick={onClick}
+      aria-label="Developer Access"
+      data-tooltip="Developer Access"
+      type="button"
+    >
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="8 6 3 12 8 18" />
+        <polyline points="16 6 21 12 16 18" />
+        <line x1="13.5" y1="5" x2="10.5" y2="19" />
+      </svg>
+    </button>
+  );
+}
 
-export function Login({ onDone }: { onDone: (role: 'player' | 'dev', name: string) => void }) {
-  const [role, setRole] = useState<Role>(null);
+function DevPanel({ onClose }: { onClose: () => void }) {
+  const login = useStore(s => s.login);
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [devDot, setDevDot] = useState(false);
-  const [stars] = useState(() =>
-    Array.from({ length: 34 }, (_, i) => ({
-      left: `${(i * 37 + 13) % 100}%`, top: `${(i * 53 + 7) % 100}%`,
-      d: 3 + (i % 5), delay: (i % 7) * 0.6
-    })));
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const submit = async (r: 'player' | 'dev') => {
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!password || busy) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: r, password })
+        body: JSON.stringify({ role: 'dev', password })
       });
-      const data = await res.json();
-      if (!data.ok) {
-        setError(data.error || 'Login failed');
-        setBusy(false);
-        return;
+      const data = await res.json() as { ok: boolean; token?: string; error?: string };
+      if (data.ok && data.token) {
+        login('dev', 'Aswin', data.token);
+      } else {
+        setError(data.error || 'Wrong password');
+        setPassword('');
       }
-      sessionStorage.setItem('sishna_session', data.token);
-      sessionStorage.setItem('sishna_role', data.role);
-      onDone(data.role, name.trim() || (data.role === 'dev' ? 'Developer' : 'Sishna'));
     } catch {
-      setError('Could not reach the server. Try again.');
+      setError('Could not reach the server. Check your connection.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (
-    <div className="login-screen">
-      {stars.map((s, i) => (
-        <span key={i} className="login-star" style={{ left: s.left, top: s.top, animationDuration: `${s.d}s`, animationDelay: `${s.delay}s` }} />
-      ))}
-      {/* discreet developer access — top right */}
-      <button
-        aria-label="developer access"
-        onClick={() => { setDevDot(v => !v); setRole('dev'); }}
-        style={{
-          position: 'absolute', top: 10, right: 12, width: 14, height: 14, borderRadius: '50%',
-          background: devDot ? 'rgba(107,213,255,0.9)' : 'rgba(255,255,255,0.14)',
-          border: '1px solid rgba(255,255,255,0.25)', cursor: 'pointer', zIndex: 5
-        }}
-        title="Developer access"
-      />
-      <div className="login-card">
-        <div className="login-brand">
-          <div className="login-logo">{GAME.name}</div>
-          <div className="login-tag">{GAME.tagline}</div>
+    <div className="dev-veil" onClick={onClose}>
+      <form className="dev-panel" onClick={e => e.stopPropagation()} onSubmit={submit}>
+        <div className="dev-title">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <polyline points="8 6 3 12 8 18" /><polyline points="16 6 21 12 16 18" />
+          </svg>
+          Developer Access
         </div>
-        <div className="login-body">
-          <div className="login-char-wrap">
-            <CharPreview url="/assets/characters/Sishna_V2.glb?v=3" />
-            <div className="login-char-name">Sishna</div>
-          </div>
-          <div className="login-form">
-            {role === null ? (
-              <>
-                <p className="login-hello">Who is entering the world today?</p>
-                <button className="gbtn gbtn-primary" style={{ width: '100%' }}
-                  onClick={() => { setRole('player'); setError(null); }}>
-                  PLAYER ACCESS
-                </button>
-                <button className="gbtn gbtn-secondary" style={{ width: '100%' }}
-                  onClick={() => { setRole('dev'); setError(null); }}>
-                  DEVELOPER ACCESS
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="login-hello">{role === 'player' ? 'Player access — enter your password' : 'Developer console — enter the dev password'}</p>
-                <input
-                  className="login-input" type="password" placeholder="Password"
-                  value={password} autoFocus
-                  onChange={e => setPassword(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && password) void submit(role); }}
-                />
-                {role === 'player' && (
-                  <input
-                    className="login-input" placeholder="Your name (optional — Sishna is fine)"
-                    value={name} onChange={e => setName(e.target.value)}
-                  />
-                )}
-                {error && <div className="login-error">{error}</div>}
-                <button className="gbtn gbtn-primary" style={{ width: '100%' }}
-                  disabled={busy || !password}
-                  onClick={() => void submit(role)}>
-                  {busy ? 'CHECKING…' : 'ENTER SISHNA WORLD'}
-                </button>
-                <button className="login-back" onClick={() => { setRole(null); setError(null); }}>
-                  ← back
-                </button>
-              </>
-            )}
-          </div>
+        <input
+          ref={inputRef}
+          type="password"
+          className="login-input"
+          placeholder="Developer password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          autoComplete="off"
+        />
+        {error && <div className="login-error" role="alert">{error}</div>}
+        <div className="dev-actions">
+          <button className="gbtn gbtn-secondary dev-btn" type="button" onClick={onClose}>Cancel</button>
+          <button className="gbtn gbtn-primary dev-btn" type="submit" disabled={busy}>
+            {busy ? 'Checking…' : 'Unlock'}
+          </button>
         </div>
-        <div className="login-foot">{GAME.credit}</div>
+      </form>
+    </div>
+  );
+}
+
+// ---------- main login screen ----------
+export function Login() {
+  const login = useStore(s => s.login);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [devOpen, setDevOpen] = useState(false);
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'player', password })
+      });
+      const data = await res.json() as { ok: boolean; token?: string; error?: string };
+      if (data.ok && data.token) {
+        login('player', 'Sishna', data.token);
+      } else {
+        setError(data.error || 'Wrong password');
+        setPassword('');
+      }
+    } catch {
+      setError('Could not reach the server. Check your connection.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
+      <div className="screen-veil" />
+      {/* discreet developer access — extreme top-right corner */}
+      <DevIcon onClick={() => setDevOpen(true)} />
+      {devOpen && <DevPanel onClose={() => setDevOpen(false)} />}
+
+      <div className="login-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/ui/frames/logo_sishna.webp" alt="SISHNA WORLD" className="logo-img" />
+        <div className="login-tagline">A World of Endless Little Adventures</div>
+        <CharPreview url="human:sishna" className="login-preview" height={1.62} />
+        <form className="login-box" onSubmit={submit}>
+          <label className="login-label" htmlFor="player-password">Enter the world, Sishna</label>
+          <input
+            id="player-password"
+            type="password"
+            className="login-input"
+            placeholder="Your password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            autoComplete="current-password"
+          />
+          {error && <div className="login-error" role="alert">{error}</div>}
+          <button className="gbtn gbtn-primary login-btn" type="submit" disabled={busy}>
+            {busy ? 'OPENING…' : 'ENTER WORLD'}
+          </button>
+        </form>
+        <div className="login-hint">Created with care by Aswin · best on a desktop browser</div>
       </div>
     </div>
   );

@@ -1,14 +1,14 @@
 'use client';
 // Main menu, nine-world selection, arcade, achievements, settings, dev console
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { ZONES, ARCADE_GAMES, ACHIEVEMENTS, MANSION_ITEMS } from '../data/world';
-import { WORLDS, WorldDef } from '../data/worlds';
+import { ARCADE_GAMES, ACHIEVEMENTS } from '../data/world';
+import { WORLDS, WorldDef, worldById } from '../data/worlds';
 import { GAME } from '../data/config';
 import { audio } from '../audio';
 import { BackButton } from './shared';
 
-export function MenuBackdrop({ src }: { src: string }) {
+export function MenuBackdrop() {
   return (
     <>
       <div className="screen-veil" />
@@ -41,6 +41,13 @@ export function StatChips() {
   );
 }
 
+function LogoutButton() {
+  const logout = useStore(s => s.logout);
+  return (
+    <button className="gbtn gbtn-secondary logout-btn" onClick={logout} title="Sign out">LOG OUT</button>
+  );
+}
+
 // ---------- procedural world card art (no external assets needed) ----------
 const cardCache = new Map<string, string>();
 function worldCard(w: WorldDef): string {
@@ -54,332 +61,270 @@ function worldCard(w: WorldDef): string {
   grad.addColorStop(1, w.gradient[2]);
   g.fillStyle = grad;
   g.fillRect(0, 0, 320, 200);
-  // horizon silhouette + emblem glyphs per world
-  g.fillStyle = 'rgba(8,14,30,0.55)';
+  // emblem glyph
+  g.globalAlpha = 0.85;
+  g.fillStyle = '#fff3d9';
   g.beginPath();
-  if (w.emblem === 'college') {
-    g.rect(40, 120, 90, 60); g.rect(190, 110, 100, 70);
-    g.moveTo(30, 120); g.lineTo(85, 85); g.lineTo(140, 120);
-    g.moveTo(180, 110); g.lineTo(240, 70); g.lineTo(300, 110);
-  } else if (w.emblem === 'cafe') {
-    g.rect(60, 110, 200, 70);
-    g.moveTo(60, 110); g.quadraticCurveTo(160, 60, 260, 110);
-    g.rect(140, 60, 16, 50); g.rect(120, 60, 60, 12);
-  } else if (w.emblem === 'robot') {
-    g.rect(130, 90, 60, 80); g.rect(110, 70, 100, 30);
-    g.arc(160, 60, 22, 0, Math.PI * 2);
-  } else if (w.emblem === 'home') {
-    g.rect(70, 120, 180, 60);
-    g.moveTo(60, 120); g.lineTo(160, 65); g.lineTo(260, 120);
-    g.rect(110, 140, 30, 40); g.rect(180, 140, 30, 40);
-  } else if (w.emblem === 'town') {
-    for (let i = 0; i < 6; i++) g.rect(30 + i * 48, 100 + (i % 2) * 14, 36, 80);
-  } else if (w.emblem === 'leaf') {
-    g.arc(160, 190, 90, Math.PI, 0);
-    g.arc(100, 190, 50, Math.PI, 0); g.arc(220, 190, 50, Math.PI, 0);
-  } else if (w.emblem === 'star') {
-    g.arc(160, 95, 34, 0, Math.PI * 2);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-      g.rect(160 + Math.cos(a) * 46 - 6, 95 + Math.sin(a) * 46 - 6, 12, 12);
-    }
-  } else {
-    g.rect(80, 100, 160, 80);
-    g.moveTo(70, 100); g.lineTo(160, 55); g.lineTo(250, 100);
-  }
+  if (w.emblem === 'college') { g.rect(60, 90, 200, 14); g.rect(70, 110, 40, 70); g.rect(210, 110, 40, 70); g.rect(130, 30, 60, 50); }
+  else if (w.emblem === 'cafe') { g.arc(160, 110, 55, 0, Math.PI, false); g.rect(105, 110, 110, 12); g.rect(215, 60, 12, 50); }
+  else if (w.emblem === 'tech') { g.rect(80, 70, 160, 70); g.rect(100, 50, 120, 20); g.rect(130, 140, 60, 20); }
+  else if (w.emblem === 'home') { g.moveTo(60, 130); g.lineTo(160, 60); g.lineTo(260, 130); g.lineTo(60, 130); g.rect(120, 130, 80, 60); }
+  else if (w.emblem === 'town') { for (let i = 0; i < 4; i++) g.rect(60 + i * 55, 100 + (i % 2) * 20, 40, 80); }
+  else if (w.emblem === 'nature') { g.moveTo(50, 170); g.lineTo(140, 70); g.lineTo(230, 170); g.closePath(); }
+  else if (w.emblem === 'plaza') { g.arc(160, 110, 60, 0, Math.PI * 2); g.rect(150, 40, 20, 30); }
+  else if (w.emblem === 'dream') { g.arc(160, 110, 55, 0, Math.PI * 2); g.rect(120, 120, 80, 60); }
+  else { g.arc(160, 110, 65, 0, Math.PI * 2); g.rect(152, 45, 16, 130); }
   g.fill();
-  // player silhouette accent
-  g.fillStyle = 'rgba(245,196,81,0.85)';
-  g.beginPath();
-  g.arc(160, 118, 12, 0, Math.PI * 2);
-  g.fill();
-  g.fillRect(148, 132, 24, 40);
-  const url = c.toDataURL('image/webp', 0.8);
+  g.globalAlpha = 1;
+  const url = c.toDataURL('image/png');
   cardCache.set(w.id, url);
   return url;
 }
 
+// ---------- main menu ----------
 export function MainMenu() {
   const setScreen = useStore(s => s.setScreen);
-  const save = useStore(s => s.save);
   const auth = useStore(s => s.auth);
-  const logout = useStore(s => s.logout);
+  const save = useStore(s => s.save);
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
-      <MenuBackdrop src="bg_main_menu" />
+      <MenuBackdrop />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/assets/ui/frames/logo_sishna.webp" alt="SISHNA WORLD" className="menu-title-img" />
       <StatChips />
-      {auth.role === 'dev' && (
-        <button className="gbtn gbtn-secondary" style={{ position: 'absolute', top: 12, right: 12, zIndex: 3, minHeight: 38, fontSize: 12 }}
-          onClick={() => setScreen('devtools')}>DEV TOOLS</button>
-      )}
-      <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 3, fontSize: 12, opacity: 0.85 }}>
-        Signed in: <b className="gold-text">{auth.name || 'Guest'}</b> {auth.role === 'dev' && '(dev)'}
-        {' · '}<button className="login-back" onClick={logout}>log out</button>
-      </div>
+      {auth.role === 'dev' && <div className="dev-badge">DEVELOPER MODE</div>}
       <div className="menu-grid">
-        <button className="gbtn gbtn-primary" onClick={() => setScreen('worldselect')}>NINE WORLDS</button>
-        <button className="gbtn gbtn-primary" onClick={() => setScreen('world')}>PARADISE ISLAND</button>
-        <button className="gbtn gbtn-secondary" onClick={() => setScreen('avatar')}>CHARACTER STUDIO</button>
-        <button className="gbtn gbtn-secondary" onClick={() => setScreen('surprise')}>ASWIN'S SURPRISE</button>
+        <button className="gbtn gbtn-primary" onClick={() => setScreen('worldselect')}>THE NINE WORLDS</button>
+        <button className="gbtn gbtn-primary" onClick={() => setScreen('world')} >PARADISE ISLAND</button>
         <button className="gbtn gbtn-secondary" onClick={() => setScreen('arcade')}>ARCADE</button>
-        <button className="gbtn gbtn-secondary" onClick={() => setScreen('mansion')}>MY MANSION</button>
+        <button className="gbtn gbtn-secondary" onClick={() => setScreen('surprise')}>ASWIN&apos;S SURPRISE</button>
+        <button className="gbtn gbtn-secondary" onClick={() => setScreen('avatar')}>CHARACTER CREATOR</button>
         <button className="gbtn gbtn-secondary" onClick={() => setScreen('pet')}>PET WORLD</button>
+        <button className="gbtn gbtn-secondary" onClick={() => setScreen('mansion')}>MY MANSION</button>
         <button className="gbtn gbtn-secondary" onClick={() => setScreen('achievements')}>ACHIEVEMENTS</button>
         <button className="gbtn gbtn-secondary" onClick={() => setScreen('settings')}>SETTINGS</button>
+        {auth.role === 'dev' && (
+          <button className="gbtn gbtn-secondary" onClick={() => setScreen('devtools')}>DEV CONSOLE</button>
+        )}
       </div>
-      <div style={{ marginTop: 16, fontSize: 13, opacity: 0.85, zIndex: 2 }}>
-        Birthday stars found: <b className="gold-text">{save.birthdayStars.length} / 7</b>
-        {save.birthdayStars.length < 7 && <span style={{ opacity: 0.75 }}> — find them all on the island!</span>}
-      </div>
+      <div className="menu-welcome">Welcome back, {save.profile.name || 'Sishna'} ✨</div>
+      <LogoutButton />
     </div>
   );
 }
 
-export function WorldSelect({ onPick }: { onPick: (worldId: string | null, zoneId?: string) => void }) {
+// ---------- world selection ----------
+export function WorldSelect() {
   const setScreen = useStore(s => s.setScreen);
+  const setWorld = useStore(s => s.setWorld);
   const save = useStore(s => s.save);
-  const [picked, setPicked] = React.useState<WorldDef | null>(null);
-  const cards = useMemo(() => Object.fromEntries(WORLDS.map(w => [w.id, worldCard(w)])), []);
-  return (
-    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_world_select.webp')" }}>
-      <MenuBackdrop src="world_select" />
-      <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>THE NINE WORLDS</h2>
-      {!picked ? (
-        <>
-          <div className="world-grid">
-            {WORLDS.map(w => (
-              <button key={w.id} className="world-card" onClick={() => { audio.click(); setPicked(w); }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cards[w.id]} alt={w.name} loading="lazy" />
-                <div className="wc-label">
-                  <div className="wc-name">{w.name}</div>
-                  <div className="wc-sub">{w.subtitle}</div>
-                </div>
-              </button>
-            ))}
-            <button className="world-card" onClick={() => { audio.click(); onPick(null); }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/worlds/world_village.webp" alt="Paradise Island" loading="lazy" />
-              <div className="wc-label">
-                <div className="wc-name">Paradise Island</div>
-                <div className="wc-sub">Bonus world · birthday stars</div>
-              </div>
-            </button>
-          </div>
-          <div style={{ marginTop: 14, zIndex: 2 }}>
-            <BackButton onClick={() => setScreen('menu')} />
-          </div>
-        </>
-      ) : (
-        <div className="panel" style={{ width: 'min(92vw, 560px)', textAlign: 'center' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cards[picked.id]} alt={picked.name} style={{ width: '100%', borderRadius: 14 }} />
-          <h2 style={{ color: 'var(--gold)' }}>{picked.name}</h2>
-          <div className="wc-sub" style={{ marginBottom: 8 }}>{picked.subtitle}</div>
-          <p style={{ fontSize: 14, opacity: 0.9 }}>{picked.description}</p>
-          {picked.modes?.length && (
-            <p style={{ fontSize: 12, opacity: 0.75 }}>Time-of-day modes: {picked.modes.map(m => picked.modeNames?.[m]).join(' · ')}</p>
-          )}
-          <div className="surprise-btns">
-            <button className="gbtn gbtn-primary" onClick={() => onPick(picked.id)}>
-              ENTER WORLD
-            </button>
-            <button className="gbtn gbtn-secondary" onClick={() => setPicked(null)}>BACK</button>
-          </div>
-          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Visits: {save.worldVisits[picked.id] ?? 0}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------- developer console ----------
-export function DevConsole() {
-  const setScreen = useStore(s => s.setScreen);
   const patchSave = useStore(s => s.patchSave);
   const showToast = useStore(s => s.showToast);
-  const auth = useStore(s => s.auth);
-  const save = useStore(s => s.save);
-  const settings = useStore(s => s.settings);
-  const award = useStore(s => s.award);
 
-  if (auth.role !== 'dev') {
-    return (
-      <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_avatar_studio.webp')" }}>
-        <MenuBackdrop src="dev" />
-        <div className="panel"><h2>DEV CONSOLE</h2><p>Developer access only.</p><BackButton onClick={() => setScreen('menu')} /></div>
-      </div>
-    );
-  }
+  const enter = (w: WorldDef) => {
+    if (w.id === 'paradise') {
+      setWorld(null);
+      setScreen('world');
+      return;
+    }
+    patchSave(s => {
+      s.worldVisits[w.id] = (s.worldVisits[w.id] || 0) + 1;
+      s.profile.xp += 2;
+    });
+    showToast(`Travelling to ${w.name}…`, '🗺️');
+    setWorld(w.id as never);
+    setScreen('world');
+  };
+
   return (
-    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_avatar_studio.webp')" }}>
-      <MenuBackdrop src="dev" />
-      <div className="panel" style={{ width: 'min(92vw, 560px)' }}>
-        <h2>DEV CONSOLE</h2>
-        <div className="panel-card">
-          <span>Signed in as <b className="gold-text">{auth.name}</b> (developer)</span>
-        </div>
-        <div className="panel-card" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 42, fontSize: 12 }}
-            onClick={() => { patchSave(s => { s.profile.coins += 500; }); showToast('+500 coins', '🪙'); }}>+500 COINS</button>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 42, fontSize: 12 }}
-            onClick={() => { patchSave(s => { s.profile.gems += 10; }); showToast('+10 gems', '💎'); }}>+10 GEMS</button>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 42, fontSize: 12 }}
-            onClick={() => { ACHIEVEMENTS.forEach(a => award(a.id)); showToast('All achievements unlocked', '🏆'); }}>UNLOCK ACHIEVEMENTS</button>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 42, fontSize: 12 }}
-            onClick={() => { patchSave(s => { s.companionAswin = !s.companionAswin; }); showToast(`Aswin companion ${save.companionAswin ? 'OFF' : 'ON'} next world visit`, '🧑‍🚀'); }}>TOGGLE ASWIN</button>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 42, fontSize: 12 }}
-            onClick={() => { patchSave(s => { s.appearance.outfit = 'gold'; }); showToast('Outfit: Champagne Gold', '👗'); }}>GOLD OUTFIT</button>
-        </div>
-        <div className="panel-card">
-          <div style={{ fontSize: 13, lineHeight: 1.6 }}>
-            worlds visited: {Object.keys(save.worldVisits).length}/9 · NPCs met: {Object.keys(save.npcMet).length} ·
-            tea rituals: {save.interactions['lemon_tea'] ? 1 : 0} · quality: {settings.quality}
-          </div>
-        </div>
-        <div className="surprise-btns"><BackButton onClick={() => setScreen('menu')} /></div>
+    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_world_select.webp')" }}>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">CHOOSE A WORLD</h1>
+      <div className="world-grid">
+        {WORLDS.map(w => (
+          <button key={w.id} className="world-card" onClick={() => enter(w)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={worldCard(w)} alt="" className="world-card-img" />
+            <div className="world-card-body">
+              <div className="world-card-name">{w.name}</div>
+              <div className="world-card-sub">{w.subtitle}</div>
+              {w.modes && <div className="world-card-modes">{w.modes.length} modes · college life</div>}
+              {!!save.worldVisits[w.id] && <div className="world-card-visits">visited ×{save.worldVisits[w.id]}</div>}
+            </div>
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
+// ---------- arcade ----------
 export function Arcade() {
   const setScreen = useStore(s => s.setScreen);
   const save = useStore(s => s.save);
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_arcade.webp')" }}>
-      <MenuBackdrop src="arcade" />
-      <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>ISLAND ARCADE</h2>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">ARCADE</h1>
       <div className="arcade-grid">
         {ARCADE_GAMES.map(g => (
-          <button key={g.id} className="arcade-card" onClick={() => { audio.click(); setScreen('game', g.id); }}>
-            <div className="ac-icon">{g.icon}</div>
-            <div className="ac-name">{g.name}</div>
-            <div className="ac-desc">{g.desc}</div>
-            <div className="ac-high">BEST: {save.scores[g.id]?.high ?? 0} · {g.coins} coins</div>
+          <button key={g.id} className="arcade-card" onClick={() => setScreen('game', g.id)}>
+            <div className="arcade-icon">{g.icon}</div>
+            <div className="arcade-name">{g.name}</div>
+            <div className="arcade-desc">{g.desc}</div>
+            <div className="arcade-score">
+              {save.scores[g.id]?.high ? `best ${save.scores[g.id].high}` : 'unplayed'} · +{g.coins}🪙
+            </div>
           </button>
         ))}
-      </div>
-      <div style={{ marginTop: 14, zIndex: 2 }}>
-        <BackButton onClick={() => setScreen('menu')} />
       </div>
     </div>
   );
 }
 
+// ---------- achievements ----------
 export function AchievementsScreen() {
   const setScreen = useStore(s => s.setScreen);
   const save = useStore(s => s.save);
   const unlocked = Object.keys(save.achievements).length;
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_achievements.webp')" }}>
-      <MenuBackdrop src="achievements" />
-      <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>ACHIEVEMENTS ({unlocked}/{ACHIEVEMENTS.length})</h2>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">ACHIEVEMENTS · {unlocked}/{ACHIEVEMENTS.length}</h1>
       <div className="ach-list">
         {ACHIEVEMENTS.map(a => {
           const got = !!save.achievements[a.id];
           return (
-            <div key={a.id} className={`ach-item ${got ? 'unlocked' : ''}`}>
-              <div className="ai-icon">{a.icon}</div>
+            <div key={a.id} className={`ach-item ${got ? 'ach-got' : ''}`}>
+              <span className="ach-icon">{got ? a.icon : '🔒'}</span>
               <div>
-                <div style={{ fontWeight: 800, color: got ? 'var(--gold)' : undefined }}>{a.name}</div>
-                <div style={{ fontSize: 13, opacity: 0.85 }}>{a.desc}</div>
+                <div className="ach-name">{a.name}</div>
+                <div className="ach-desc">{a.desc}</div>
               </div>
             </div>
           );
         })}
       </div>
-      <div style={{ marginTop: 14, zIndex: 2 }}>
-        <BackButton onClick={() => setScreen('menu')} />
-      </div>
     </div>
   );
 }
 
+// ---------- settings ----------
 export function SettingsScreen() {
   const setScreen = useStore(s => s.setScreen);
   const settings = useStore(s => s.settings);
   const updateSettings = useStore(s => s.updateSettings);
   const resetSave = useStore(s => s.resetSave);
-  const save = useStore(s => s.save);
   const showToast = useStore(s => s.showToast);
-  const [confirmReset, setConfirmReset] = React.useState(false);
-
-  const exportSave = () => {
-    const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'sishna_world_save.json';
-    a.click();
-    showToast('Progress exported', '💾');
-  };
-  const importSave = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(String(reader.result));
-        localStorage.setItem('sishna_world_save_v1', JSON.stringify(data));
-        showToast('Progress imported — reloading', '✅');
-        setTimeout(() => window.location.reload(), 900);
-      } catch { showToast('Import failed — invalid file', '⚠️'); }
-    };
-    reader.readAsText(file);
-  };
+  const [confirmReset, setConfirmReset] = useState(false);
 
   return (
-    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_avatar_studio.webp')" }}>
-      <MenuBackdrop src="settings" />
-      <div className="panel" style={{ width: 'min(92vw, 560px)' }}>
-        <h2>SETTINGS</h2>
-        <div className="panel-card">
-          <label className="sb-label" htmlFor="vol-music">Music volume</label>
-          <input id="vol-music" type="range" min={0} max={1} step={0.05} value={settings.music}
-            onChange={e => updateSettings({ music: +e.target.value })} style={{ width: '100%' }} />
+    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">SETTINGS</h1>
+      <div className="settings-panel">
+        <div className="settings-row">
+          <label htmlFor="set-music">Music</label>
+          <input id="set-music" type="range" min={0} max={1} step={0.05} value={settings.music}
+            onChange={e => updateSettings({ music: Number(e.target.value) })} />
         </div>
-        <div className="panel-card">
-          <label className="sb-label" htmlFor="vol-sfx">Effects volume</label>
-          <input id="vol-sfx" type="range" min={0} max={1} step={0.05} value={settings.sfx}
-            onChange={e => updateSettings({ sfx: +e.target.value })} style={{ width: '100%' }} />
+        <div className="settings-row">
+          <label htmlFor="set-sfx">Sound effects</label>
+          <input id="set-sfx" type="range" min={0} max={1} step={0.05} value={settings.sfx}
+            onChange={e => { updateSettings({ sfx: Number(e.target.value) }); audio.pickup(); }} />
         </div>
-        <div className="panel-card">
-          <label className="sb-label" htmlFor="cam-sens">Camera sensitivity</label>
-          <input id="cam-sens" type="range" min={0.4} max={2.2} step={0.1} value={settings.sensitivity}
-            onChange={e => updateSettings({ sensitivity: +e.target.value })} style={{ width: '100%' }} />
+        <div className="settings-row">
+          <label htmlFor="set-quality">Graphics quality</label>
+          <select id="set-quality" value={settings.quality}
+            onChange={e => updateSettings({ quality: e.target.value as 'low' | 'medium' | 'high' })}>
+            <option value="low">Low (fastest)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High (shadows)</option>
+          </select>
         </div>
-        <div className="panel-card">
-          <span style={{ marginRight: 10 }}>Graphics quality</span>
-          {(['low', 'medium', 'high'] as const).map(q => (
-            <button key={q} className={`gbtn gbtn-secondary`} style={{ minWidth: 80, minHeight: 40, fontSize: 12, marginRight: 6 }}
-              onClick={() => updateSettings({ quality: q })}>
-              {q === settings.quality ? '● ' : ''}{q.toUpperCase()}
-            </button>
-          ))}
+        <div className="settings-row">
+          <label htmlFor="set-sens">Camera sensitivity</label>
+          <input id="set-sens" type="range" min={0.4} max={2} step={0.1} value={settings.sensitivity}
+            onChange={e => updateSettings({ sensitivity: Number(e.target.value) })} />
         </div>
-        <div className="panel-card">
-          <button className="gbtn gbtn-secondary" style={{ marginRight: 8, minHeight: 44, fontSize: 13 }} onClick={() => { document.documentElement.requestFullscreen?.(); }}>FULLSCREEN</button>
-          <button className="gbtn gbtn-secondary" style={{ minHeight: 44, fontSize: 13 }} onClick={exportSave}>EXPORT SAVE</button>
-          <label className="gbtn gbtn-secondary" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, marginLeft: 8 }}>
-            IMPORT SAVE
-            <input type="file" accept="application/json" className="sr-only" onChange={e => e.target.files?.[0] && importSave(e.target.files[0])} />
-          </label>
+        <div className="settings-row">
+          <label htmlFor="set-map">Show minimap</label>
+          <input id="set-map" type="checkbox" checked={settings.showMinimap}
+            onChange={e => updateSettings({ showMinimap: e.target.checked })} />
         </div>
-        <div className="panel-card" style={{ textAlign: 'center' }}>
-          {confirmReset ? (
-            <>
-              <p>Really reset ALL progress? This cannot be undone.</p>
-              <button className="gbtn gbtn-secondary" style={{ minHeight: 44, fontSize: 13, marginRight: 8 }}
-                onClick={() => { resetSave(); setConfirmReset(false); showToast('Progress reset', '🔄'); }}>YES, RESET</button>
-              <button className="gbtn gbtn-secondary" style={{ minHeight: 44, fontSize: 13 }} onClick={() => setConfirmReset(false)}>CANCEL</button>
-            </>
+        <div className="settings-danger">
+          {!confirmReset ? (
+            <button className="gbtn gbtn-secondary" onClick={() => setConfirmReset(true)}>RESET SAVE DATA</button>
           ) : (
-            <button className="gbtn gbtn-secondary" style={{ minHeight: 44, fontSize: 13 }} onClick={() => setConfirmReset(true)}>RESET PROGRESS</button>
+            <>
+              <span>Erase all progress? This cannot be undone.</span>
+              <button className="gbtn gbtn-primary" onClick={() => {
+                resetSave();
+                setConfirmReset(false);
+                showToast('Save data reset', '🧹');
+              }}>YES, RESET</button>
+              <button className="gbtn gbtn-secondary" onClick={() => setConfirmReset(false)}>CANCEL</button>
+            </>
           )}
         </div>
-        <div className="surprise-btns">
-          <BackButton onClick={() => setScreen('menu')} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- developer console (role-gated) ----------
+export function DevConsole() {
+  const setScreen = useStore(s => s.setScreen);
+  const auth = useStore(s => s.auth);
+  const save = useStore(s => s.save);
+  const patchSave = useStore(s => s.patchSave);
+  const showToast = useStore(s => s.showToast);
+
+  if (auth.role !== 'dev') {
+    return (
+      <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
+        <MenuBackdrop />
+        <div className="panel" style={{ padding: 26, textAlign: 'center' }}>
+          <h2>RESTRICTED</h2>
+          <p>Developer tools require developer authentication.</p>
+          <button className="gbtn gbtn-primary" onClick={() => setScreen('menu')}>BACK</button>
         </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_main_menu.webp')" }}>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">DEVELOPER CONSOLE</h1>
+      <div className="settings-panel">
+        <div className="dev-stats">
+          <div>Save version: {save.version}</div>
+          <div>Coins: {save.profile.coins} · Gems: {save.profile.gems} · XP: {save.profile.xp}</div>
+          <div>World visits: {Object.keys(save.worldVisits).length} · NPCs met: {Object.keys(save.npcMet).length}</div>
+          <div>Achievements: {Object.keys(save.achievements).length}/{ACHIEVEMENTS.length}</div>
+          <div>Aswin companion: {save.companionAswin ? 'on' : 'off'}</div>
+        </div>
+        <div className="settings-row">
+          <button className="gbtn gbtn-secondary" onClick={() => {
+            patchSave(s => { s.companionAswin = !s.companionAswin; });
+            showToast(`Aswin companion ${!save.companionAswin ? 'enabled' : 'disabled'}`, '🧑‍💻');
+          }}>TOGGLE ASWIN COMPANION</button>
+          <button className="gbtn gbtn-secondary" onClick={() => {
+            patchSave(s => { s.profile.coins += 100; });
+            showToast('+100 test coins', '🪙');
+          }}>+100 TEST COINS</button>
+          <button className="gbtn gbtn-secondary" onClick={() => {
+            patchSave(s => { s.birthdayCompleted = true; });
+            showToast('Birthday flow marked complete (testing)', '🎂');
+          }}>UNLOCK SURPRISE FLOW</button>
+        </div>
+        <div className="login-hint">These tools exist only for the developer account and never appear for players.</div>
       </div>
     </div>
   );

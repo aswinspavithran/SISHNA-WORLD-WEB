@@ -46,7 +46,7 @@ export function PetScreen() {
 
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_pet_world.webp')" }}>
-      <MenuBackdrop src="pet" />
+      <MenuBackdrop />
       <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>PET WORLD</h2>
       {!pet ? (
         <div className="panel" style={{ textAlign: 'center' }}>
@@ -114,7 +114,7 @@ export function MansionScreen() {
 
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_mansion.webp')" }}>
-      <MenuBackdrop src="mansion" />
+      <MenuBackdrop />
       <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>SISHNA'S DREAM MANSION</h2>
       <div style={{ zIndex: 2, marginBottom: 8 }}><StatChips /></div>
       <p style={{ zIndex: 2, opacity: 0.85, margin: '0 0 10px' }}>Decorate your dream home. Items you buy appear in your mansion.</p>
@@ -137,90 +137,117 @@ export function MansionScreen() {
   );
 }
 
-// ================= CHARACTER STUDIO (was Avatar Studio) =================
+// ================= AVATAR STUDIO =================
+const OUTFIT_COST = 40;
+
 export function AvatarScreen() {
   const setScreen = useStore(s => s.setScreen);
-  const patchSave = useStore(s => s.patchSave);
   const save = useStore(s => s.save);
+  const patchSave = useStore(s => s.patchSave);
   const showToast = useStore(s => s.showToast);
   const appearance = save.appearance;
-  const outfit = outfitById(appearance.outfit);
-  const skin = SKIN_TONES.find(t => t.tint === appearance.skin) ?? SKIN_TONES[0];
-  const hair = HAIR_COLORS.find(t => t.tint === appearance.hair) ?? HAIR_COLORS[0];
-  const previewUrl = '/assets/characters/Sishna_V2.glb?v=3';
 
-  const chooseOutfit = (id: string, cost: number) => {
-    if (!save.wardrobe[id]) {
-      if (save.profile.coins < cost) { showToast('Not enough coins yet — explore worlds to earn!', '🪙'); audio.wrong(); return; }
-      patchSave(s2 => { s2.profile.coins -= cost; s2.wardrobe[id] = true; s2.appearance.outfit = id; });
-      showToast('New outfit unlocked & equipped!', '👗');
-    } else {
-      patchSave(s2 => { s2.appearance.outfit = id; });
-      showToast('Outfit equipped!', '👗');
+  const unlockOrEquip = (id: string) => {
+    const o = outfitById(id);
+    if (save.wardrobe[id]) {
+      patchSave(s => { s.appearance.outfit = id; });
+      audio.pickup();
+      showToast(`${o.name} equipped`, '👗');
+      return;
     }
+    if (save.profile.coins < OUTFIT_COST) {
+      showToast(`Earn ${OUTFIT_COST} coins to unlock this outfit`, '🪙');
+      audio.wrong();
+      return;
+    }
+    audio.reward();
+    patchSave(s => {
+      s.profile.coins -= OUTFIT_COST;
+      s.wardrobe[id] = true;
+      s.appearance.outfit = id;
+    });
+    showToast(`${o.name} unlocked!`, '✨');
+  };
+
+  const setSkin = (c: number) => {
+    patchSave(s => { s.appearance.skin = c; });
     audio.pickup();
   };
-  const setSkin = (tint: number) => { patchSave(s2 => { s2.appearance.skin = tint; }); audio.pickup(); };
-  const setHair = (tint: number) => { patchSave(s2 => { s2.appearance.hair = tint; }); audio.pickup(); };
-  const setHeight = (h: number) => { patchSave(s2 => { s2.appearance.height = h; }); audio.click(); };
+  const setHair = (c: number) => {
+    patchSave(s => { s.appearance.hair = c; });
+    audio.pickup();
+  };
+  const setHeight = (h: number) => {
+    patchSave(s => { s.appearance.height = h; });
+  };
 
-  const previewKey = `${outfit.id}-${skin.tint}-${hair.tint}`;
+  const previewUrl = React.useMemo(() => {
+    const o = outfitById(appearance.outfit);
+    const q = new URLSearchParams({
+      skin: String(appearance.skin),
+      hair: String(appearance.hair),
+      top: String(o.top),
+      bottom: String(o.bottom),
+      footwear: String(o.footwear ?? 0x8a5a3a),
+      outfit: o.kind,
+      height: String(1.62 * (appearance.height || 1))
+    });
+    return `human:sishna?${q.toString()}`;
+  }, [appearance]);
+
   return (
     <div className="screen" style={{ backgroundImage: "url('/assets/backgrounds/bg_avatar_studio.webp')" }}>
-      <MenuBackdrop src="avatar" />
-      <h2 style={{ color: 'var(--gold)', letterSpacing: 4, zIndex: 2 }}>CHARACTER STUDIO</h2>
-      <div className="studio-grid">
-        {/* live 3D preview — updates instantly with every change */}
-        <div className="studio-preview">
-          <CharPreview key={previewKey} url={previewUrl} height={1.62} />
-          <div className="studio-preview-tag">live preview · {outfit.name}</div>
+      <MenuBackdrop />
+      <BackButton onClick={() => setScreen('menu')} />
+      <h1 className="screen-title">AVATAR STUDIO</h1>
+      <div className="avatar-studio">
+        <div className="avatar-preview-wrap">
+          <CharPreview url={previewUrl} className="avatar-preview" height={1.62} framing="head" />
+          <div className="avatar-preview-note">Live 3D preview — Sishna wears this look in every world</div>
         </div>
-        <div className="studio-controls">
-          <div className="panel-card">
-            <div className="sb-label">Wardrobe — outfits</div>
-            <div className="swatch-row">
-              {OUTFIT_LIB.map(o => (
-                <button key={o.id} title={`${o.name}${save.wardrobe[o.id] ? '' : ` · ${o.cost} coins`}`}
-                  className={`swatch ${o.id === outfit.id ? 'selected' : ''} ${save.wardrobe[o.id] ? '' : 'locked'}`}
-                  onClick={() => chooseOutfit(o.id, o.cost)}>
-                  <span style={{ background: `#${o.kurta.toString(16).padStart(6, '0')}` }} />
-                  <em>{o.name}</em>
-                </button>
-              ))}
+        <div className="avatar-options">
+          <div className="opt-section">
+            <div className="opt-title">Outfits <span className="opt-cost">unlock · {OUTFIT_COST}🪙</span></div>
+            <div className="opt-grid">
+              {OUTFIT_LIB.map(o => {
+                const owned = !!save.wardrobe[o.id];
+                const active = appearance.outfit === o.id;
+                return (
+                  <button key={o.id} className={`opt-chip ${active ? 'opt-active' : ''}`} onClick={() => unlockOrEquip(o.id)}>
+                    <span className="opt-swatch" style={{ background: `#${o.top.toString(16).padStart(6, '0')}` }} />
+                    {o.name}{owned ? '' : ` · ${OUTFIT_COST}🪙`}
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div className="panel-card">
-            <div className="sb-label">Skin tone</div>
-            <div className="swatch-row">
+          <div className="opt-section">
+            <div className="opt-title">Skin tone</div>
+            <div className="opt-grid">
               {SKIN_TONES.map(t => (
-                <button key={t.id} title={t.name}
-                  className={`swatch round ${t.tint === skin.tint ? 'selected' : ''}`}
-                  onClick={() => setSkin(t.tint)}>
-                  <span style={{ background: `#${t.tint.toString(16).padStart(6, '0')}` }} />
-                  <em>{t.name}</em>
+                <button key={t.id} className={`opt-chip ${appearance.skin === t.color ? 'opt-active' : ''}`} onClick={() => setSkin(t.color)}>
+                  <span className="opt-swatch" style={{ background: `#${t.color.toString(16).padStart(6, '0')}` }} />
+                  {t.name}
                 </button>
               ))}
             </div>
-            <div className="sb-label" style={{ marginTop: 10 }}>Hair colour</div>
-            <div className="swatch-row">
-              {HAIR_COLORS.map(t => (
-                <button key={t.id} title={t.name}
-                  className={`swatch round ${t.tint === hair.tint ? 'selected' : ''}`}
-                  onClick={() => setHair(t.tint)}>
-                  <span style={{ background: `#${t.tint.toString(16).padStart(6, '0')}` }} />
-                  <em>{t.name}</em>
-                </button>
-              ))}
-            </div>
-            <div className="sb-label" style={{ marginTop: 10 }}>Height</div>
-            <input type="range" min={0.92} max={1.1} step={0.02} value={appearance.height}
-              onChange={e => setHeight(+e.target.value)} style={{ width: '100%' }} />
           </div>
-          <p style={{ fontSize: 13, opacity: 0.85 }}>
-            Every change updates the real 3D character instantly and persists across worlds.
-            The preview shows the actual in-game model.
-          </p>
-          <div className="surprise-btns"><BackButton onClick={() => setScreen('menu')} /></div>
+          <div className="opt-section">
+            <div className="opt-title">Hair color</div>
+            <div className="opt-grid">
+              {HAIR_COLORS.map(hc => (
+                <button key={hc.id} className={`opt-chip ${appearance.hair === hc.color ? 'opt-active' : ''}`} onClick={() => setHair(hc.color)}>
+                  <span className="opt-swatch" style={{ background: `#${hc.color.toString(16).padStart(6, '0')}` }} />
+                  {hc.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="opt-section">
+            <div className="opt-title">Height <span className="opt-cost">{Math.round(appearance.height * 100)}%</span></div>
+            <input type="range" min={0.92} max={1.08} step={0.02} value={appearance.height}
+              onChange={e => setHeight(Number(e.target.value))} style={{ width: '100%' }} />
+          </div>
         </div>
       </div>
     </div>

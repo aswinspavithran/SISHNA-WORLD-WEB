@@ -1,32 +1,31 @@
 'use client';
 // SISHNA WORLD — app shell / state machine
+// Flow: Login → Intro → Menu → (Nine Worlds | Paradise Island | Arcade | …)
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../game/store';
 import { audio } from '../game/audio';
 import { Toasts, AchievementPopup, LoadingScreen } from '../game/ui/shared';
 import { Intro } from '../game/ui/intro';
-import { MainMenu, WorldSelect } from '../game/ui/menus';
+import { MainMenu, WorldSelect, Arcade, AchievementsScreen, SettingsScreen, DevConsole } from '../game/ui/menus';
 import { WorldScreen } from '../game/ui/worldscreen';
-import { Arcade, AchievementsScreen, SettingsScreen, DevConsole } from '../game/ui/menus';
-import { SurpriseScreen } from '../game/ui/surprise';
-import { PetScreen, MansionScreen, AvatarScreen } from '../game/ui/rooms';
-import { GameHost } from '../game/ui/gamehost';
 import { Login } from '../game/ui/login';
-import { WorldId } from '../game/data/worlds';
+import { SurpriseScreen } from '../game/ui/surprise';
+import { PetScreen, MansionScreen } from '../game/ui/rooms';
+import { CharacterCreator } from '../game/ui/creator';
+import { GameHost } from '../game/ui/gamehost';
 
 export default function Page() {
   const screen = useStore(s => s.screen);
   const loaded = useStore(s => s.loaded);
   const hydrate = useStore(s => s.hydrate);
   const setScreen = useStore(s => s.setScreen);
+  const auth = useStore(s => s.auth);
   const activeWorld = useStore(s => s.activeWorld);
-  const setWorld = useStore(s => s.setWorld);
-  const login = useStore(s => s.login);
   const [bootProgress, setBootProgress] = useState(0);
-  const [startZone, setStartZone] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     void hydrate();
+    // preload key art in background
     const imgs = [
       '/assets/backgrounds/bg_main_menu.webp',
       '/assets/ui/frames/logo_sishna.webp',
@@ -66,30 +65,36 @@ export default function Page() {
     );
   }
 
+  // Not authenticated → login screen (player flow, plus discreet dev icon)
+  if (!auth.role) {
+    return (
+      <main className="app-root">
+        <Login />
+        <Toasts />
+      </main>
+    );
+  }
+
   return (
     <main className="app-root">
-      {screen === 'login' && (
-        <Login onDone={(role, name) => { login(role, name); setScreen('intro'); }} />
-      )}
+      {screen === 'login' && <Login />}
       {screen === 'intro' && (
         <Intro
           onEnter={(mode) => {
             if (mode === 'birthday') setScreen('surprise');
-            else setScreen('avatar');
+            else setScreen('menu');
           }}
         />
       )}
-      {screen === 'avatar' && <AvatarScreen />}
       {screen === 'menu' && <MainMenu />}
-      {screen === 'worldselect' && (
-        <WorldSelect onPick={(worldId: string | null, zoneId?: string) => { setWorld((worldId as WorldId) ?? null); setStartZone(zoneId); setScreen('world'); }} />
-      )}
-      {screen === 'world' && <WorldScreen world={activeWorld} startZone={startZone} />}
+      {screen === 'worldselect' && <WorldSelect />}
+      {screen === 'world' && <WorldScreen world={activeWorld} />}
       {screen === 'arcade' && <Arcade />}
       {screen === 'game' && <GameHost />}
       {screen === 'surprise' && <SurpriseScreen />}
       {screen === 'pet' && <PetScreen />}
       {screen === 'mansion' && <MansionScreen />}
+      {screen === 'avatar' && <CharacterCreator />}
       {screen === 'achievements' && <AchievementsScreen />}
       {screen === 'settings' && <SettingsScreen />}
       {screen === 'devtools' && <DevConsole />}
