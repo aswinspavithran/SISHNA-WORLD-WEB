@@ -10,10 +10,12 @@ import { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { Human, HumanAnim } from './human';
 import { humanLookFor, HUMAN_LOOKS, HumanLook } from './data/characters';
 import { GAME, STORAGE_KEYS } from './data/config';
+import { applyHdFixup, RtEyes } from './hdFixup';
 
 export type AnimName =
   | 'Idle' | 'Walk' | 'WalkBack' | 'Jog' | 'Run' | 'Jump' | 'Fall'
-  | 'Dance' | 'Talk' | 'Cheer' | 'Samba' | 'Wave';
+  | 'Dance' | 'Talk' | 'Cheer' | 'Samba' | 'Wave'
+  | 'Sit' | 'Drink' | 'Door';
 
 export class GameCharacter {
   root: THREE.Group = new THREE.Group();
@@ -28,6 +30,7 @@ export class GameCharacter {
   private fadeSpeed = 0.22;
   private onLoaded?: () => void;
   private gltfModel: THREE.Object3D | null = null;
+  private rtEyes: RtEyes | null = null;
 
   constructor(name: string, url: string, onLoaded?: () => void, opts?: { forceParametric?: boolean; glbUrl?: string }) {
     this.name = name;
@@ -43,9 +46,19 @@ export class GameCharacter {
       this.setupParametric(look);
     } else {
       const loader = new GLTFLoader();
-      loader.load(url, (gltf: GLTF) => this.setup(gltf), undefined, () => {
-        console.warn(`[character] failed to load ${url}`);
-      });
+      // Deployments whose asset library predates a model fall back to the
+      // public SISHNA-WORLD-WEB repository (raw fetch, CORS-enabled).
+      const RAW_ASSETS = 'https://raw.githubusercontent.com/aswinspavithran/SISHNA-WORLD-WEB/main/public';
+      const attempt = (src: string, isFallback: boolean) => {
+        loader.load(src, (gltf: GLTF) => this.setup(gltf), undefined, () => {
+          if (!isFallback && src.startsWith('/')) {
+            attempt(RAW_ASSETS + src, true);
+            return;
+          }
+          console.warn(`[character] failed to load ${src}`);
+        });
+      };
+      attempt(url, false);
     }
   }
 
@@ -68,6 +81,9 @@ export class GameCharacter {
   // ---------- GLB backend ----------
   private setup(gltf: GLTF) {
     const model = gltf.scene;
+    // Repair the shipped HD base (open sockets, real eyes, materials) first so
+    // bounds, tints and morph driving all see the corrected character.
+    this.rtEyes = applyHdFixup(model);
     let skm: THREE.SkinnedMesh | null = null;
     model.traverse((o) => {
       const obj = o as THREE.Mesh;
@@ -99,6 +115,12 @@ export class GameCharacter {
     }
 
     this.mixer = new THREE.AnimationMixer(model);
+    this.mixer.addEventListener('finished', () => {
+      // one-shot clips (Jump/Drink/Door) return to idle automatically
+      if (this.current === 'Jump' || this.current === 'Drink' || this.current === 'Door') {
+        this.play('Idle', 0.18);
+      }
+    });
     for (const clip of gltf.animations) {
       const nm = (clip.name || '').split('|').pop() as string;
       const key = this.resolveAnim(nm);
@@ -106,10 +128,12 @@ export class GameCharacter {
         this.actions[key] = this.mixer.clipAction(clip);
       }
     }
-    (['Idle', 'Walk', 'WalkBack', 'Jog', 'Run', 'Fall', 'Dance', 'Talk', 'Cheer', 'Samba', 'Wave'] as AnimName[])
+    (['Idle', 'Walk', 'WalkBack', 'Jog', 'Run', 'Fall', 'Dance', 'Talk', 'Cheer', 'Samba', 'Wave', 'Sit'] as AnimName[])
       .forEach(k => { const a = this.actions[k]; if (a) a.loop = THREE.LoopRepeat; });
-    const jump = this.actions['Jump'];
-    if (jump) { jump.loop = THREE.LoopOnce; jump.clampWhenFinished = true; }
+    (['Jump', 'Drink', 'Door'] as AnimName[]).forEach(k => {
+      const a = this.actions[k];
+      if (a) { a.loop = THREE.LoopOnce; a.clampWhenFinished = true; }
+    });
 
     this.loaded = true;
     this.play('Idle');
@@ -176,13 +200,17 @@ export class GameCharacter {
     if (n.includes('fall')) return 'Fall';
     if (n.includes('dance') || n.includes('samba')) return n.includes('samba') ? 'Samba' : 'Dance';
     if (n.includes('talk')) return 'Talk';
+    if (n.includes('sit')) return 'Sit';
+    if (n.includes('drink')) return 'Drink';
+    if (n.includes('door')) return 'Door';
     if (n.includes('expression') || n.includes('cheer') || n.includes('stand')) return 'Cheer';
     return null;
   }
 
   private static ALIASES: Partial<Record<AnimName, AnimName>> = {
     Jog: 'Run', WalkBack: 'Walk', Jump: 'Idle', Fall: 'Idle',
-    Wave: 'Cheer', Dance: 'Cheer', Talk: 'Cheer', Cheer: 'Talk'
+    Wave: 'Cheer', Dance: 'Cheer', Talk: 'Cheer', Cheer: 'Talk',
+    Sit: 'Idle', Drink: 'Cheer', Door: 'Cheer'
   };
 
   play(name: AnimName, fade = this.fadeSpeed) {
@@ -222,6 +250,16 @@ export class GameCharacter {
   private blinkPhase = -1;
   private talkClock = 0;
 
+  /** Runtime-built lids (hdFixup) blink even without morph targets. */
+  private applyRtBlink(k: number) {
+    if (!this.rtEyes) return;
+    for (const lid of this.rtEyes.upperLids) {
+      const base = lid.userData.baseQuat as THREE.Quaternion | undefined;
+      if (!base) continue;
+      lid.quaternion.copy(base).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), k * 1.15));
+    }
+  }
+
   private updateFacialMorphs(dt: number) {
     if (!this.gltfModel) return;
     this.gltfModel.traverse((o) => {
@@ -240,7 +278,8 @@ export class GameCharacter {
         this.blinkPhase += dt * 7;
         const k = Math.max(0, Math.sin(Math.min(1, this.blinkPhase) * Math.PI));
         set('Blink', k);
-        if (this.blinkPhase >= 1) { this.blinkPhase = -1; this.blinkClock = 2.2 + Math.random() * 3; set('Blink', 0); }
+        this.applyRtBlink(k);
+        if (this.blinkPhase >= 1) { this.blinkPhase = -1; this.blinkClock = 2.2 + Math.random() * 3; set('Blink', 0); this.applyRtBlink(0); }
       }
       // talk mouth movement while Talk animation plays
       if (this.current === 'Talk') {
@@ -277,9 +316,14 @@ export class GameCharacter {
     if (fore) fore.userData.waving = on;
   }
 
-  /** Sit / stand (parametric humans only; engines use it for chairs). */
+  /** Sit / stand (works for both parametric humans and the HD GLB). */
   setSitting(on: boolean) {
-    if (this.human) this.human.play(on ? 'Sit' : 'Idle');
+    if (this.human) {
+      this.human.play(on ? 'Sit' : 'Idle');
+      return;
+    }
+    if (on) this.play('Sit');
+    else if (this.current === 'Sit') this.play('Idle');
   }
 
   findBone(n: string): THREE.Bone | null {
