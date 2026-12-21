@@ -189,42 +189,82 @@ function DevPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-// ---------- main login screen ----------
+// ---------- main login screen: cinematic fantasy + five-digit glass keypad ----------
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
 export function Login() {
   const login = useStore(s => s.login);
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [bgOk, setBgOk] = useState(true);
+  const [fireflies, setFireflies] = useState<{ l: number; t: number; d: number; s: number }[]>([]);
 
-  const submit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!password || busy) return;
+  useEffect(() => {
+    const n = Array.from({ length: 26 }, () => ({
+      l: Math.random() * 100,
+      t: 8 + Math.random() * 88,
+      d: 5 + Math.random() * 9,
+      s: 1.6 + Math.random() * 2.6
+    }));
+    setFireflies(n);
+  }, []);
+
+  const submit = async (pass?: string) => {
+    const pw = pass ?? code;
+    if (pw.length !== 5 || busy) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: 'player', password })
+        body: JSON.stringify({ role: 'player', password: pw })
       });
       const data = await res.json() as { ok: boolean; token?: string; error?: string };
       if (data.ok && data.token) {
         login('player', 'Sishna', data.token);
       } else {
-        setError(data.error || 'Wrong password');
-        setPassword('');
+        setError(data.error || 'That code did not open the gate. Try again.');
+        setCode('');
+        setShake(true);
+        setTimeout(() => setShake(false), 500);
       }
     } catch {
       setError('Could not reach the server. Check your connection.');
+      setCode('');
     } finally {
       setBusy(false);
     }
   };
 
+  const press = (d: string) => {
+    if (busy) return;
+    setError(null);
+    const next = (code + d).slice(0, 5);
+    setCode(next);
+    if (next.length === 5) setTimeout(() => submit(next), 260);
+  };
+
   return (
-    <div className="screen" style={{ backgroundImage: "url('/assets/art/login_bg.png')" }}>
-      <div className="screen-veil" />
+    <div className="screen login-screen">
+      {bgOk && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/assets/art/login_bg.png"
+          alt=""
+          className="login-bg"
+          onError={() => setBgOk(false)}
+        />
+      )}
+      <div className="login-tint" />
+      <div className="fireflies" aria-hidden="true">
+        {fireflies.map((f, i) => (
+          <span key={i} style={{ left: `${f.l}%`, top: `${f.t}%`, animationDuration: `${f.d}s`, width: f.s, height: f.s }} />
+        ))}
+      </div>
       {/* discreet developer access — extreme top-right corner */}
       <DevIcon onClick={() => setDevOpen(true)} />
       {devOpen && <DevPanel onClose={() => setDevOpen(false)} />}
@@ -234,23 +274,41 @@ export function Login() {
         <img src="/assets/ui/frames/logo_sishna.webp" alt="SISHNA WORLD" className="logo-img" />
         <div className="login-tagline">A World of Endless Little Adventures</div>
         <CharPreview url="/assets/characters/Sishna_HD.glb" className="login-preview" height={1.62} />
-        <form className="login-box" onSubmit={submit}>
-          <label className="login-label" htmlFor="player-password">Enter the world, Sishna</label>
-          <input
-            id="player-password"
-            type="password"
-            className="login-input"
-            placeholder="Your password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
+
+        <div className={`login-glass${shake ? ' shake' : ''}`}>
+          <div className="login-label">Enter the world, Sishna</div>
+          <div className={`code-slots${code.length === 5 ? ' full' : ''}`} aria-label="access code">
+            {[0, 1, 2, 3, 4].map(i => (
+              <span key={i} className={`code-slot${i < code.length ? ' on' : ''}`}>
+                {i < code.length ? '•' : ''}
+              </span>
+            ))}
+          </div>
           {error && <div className="login-error" role="alert">{error}</div>}
-          <button className="gbtn gbtn-primary login-btn" type="submit" disabled={busy}>
+          <div className="keypad">
+            {DIGITS.map(d => (
+              <button key={d} className="key" type="button" onClick={() => press(d)} disabled={busy}>
+                {d}
+              </button>
+            ))}
+            <button className="key key-fn" type="button" onClick={() => { setCode(''); setError(null); }} disabled={busy} aria-label="clear">
+              C
+            </button>
+            <button className="key" type="button" onClick={() => press('0')} disabled={busy}>0</button>
+            <button className="key key-fn" type="button" onClick={() => { setCode(code.slice(0, -1)); setError(null); }} disabled={busy} aria-label="backspace">
+              ⌫
+            </button>
+          </div>
+          <button
+            className="gbtn gbtn-primary login-btn"
+            type="button"
+            disabled={code.length !== 5 || busy}
+            onClick={() => submit()}
+          >
             {busy ? 'OPENING…' : 'ENTER WORLD'}
           </button>
-        </form>
-        <div className="login-hint">Created with care by Aswin · best on a desktop browser</div>
+        </div>
+        <div className="login-hint">Five-digit access code · Created with care by Aswin</div>
       </div>
     </div>
   );
