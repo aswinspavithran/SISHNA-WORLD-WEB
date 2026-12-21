@@ -214,6 +214,46 @@ export class GameCharacter {
   update(dt: number) {
     if (this.human) { this.human.update(dt); return; }
     if (this.mixer) this.mixer.update(dt);
+    this.updateFacialMorphs(dt);
+  }
+
+  // ---------- facial morphs (v7 HD GLB: Blink/Smile/AAH/OOH/BrowRaise) ----------
+  private blinkClock = Math.random() * 3;
+  private blinkPhase = -1;
+  private talkClock = 0;
+
+  private updateFacialMorphs(dt: number) {
+    if (!this.gltfModel) return;
+    this.gltfModel.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
+      const dict = mesh.morphTargetDictionary;
+      const infl = mesh.morphTargetInfluences;
+      const set = (name: string, v: number) => {
+        const i = dict[name];
+        if (i !== undefined) infl[i] = v;
+      };
+      // blink loop every 2.5-5s
+      this.blinkClock -= dt;
+      if (this.blinkPhase < 0 && this.blinkClock <= 0) { this.blinkPhase = 0; }
+      if (this.blinkPhase >= 0) {
+        this.blinkPhase += dt * 7;
+        const k = Math.max(0, Math.sin(Math.min(1, this.blinkPhase) * Math.PI));
+        set('Blink', k);
+        if (this.blinkPhase >= 1) { this.blinkPhase = -1; this.blinkClock = 2.2 + Math.random() * 3; set('Blink', 0); }
+      }
+      // talk mouth movement while Talk animation plays
+      if (this.current === 'Talk') {
+        this.talkClock += dt;
+        const a = 0.35 + 0.3 * Math.sin(this.talkClock * 9.3) * Math.sin(this.talkClock * 4.1);
+        set('AAH', Math.max(0, a));
+        set('OOH', Math.max(0, -a * 0.7));
+        set('Smile', 0.25);
+      } else {
+        set('AAH', 0); set('OOH', 0);
+        set('Smile', 0.18);
+      }
+    });
   }
 
   setExpression(name: string) {
